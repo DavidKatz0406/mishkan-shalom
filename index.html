@@ -428,7 +428,7 @@ document.addEventListener('click',e=>{
  if(b.id==='openDesk')return pin?tab('desk'):sheet(`<h3>כניסת גבאי</h3><form id="pinF"><input id="pinI" type="password" inputmode="numeric" placeholder="קוד גבאי" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`),$('pinF')&&($('pinF').onsubmit=async ev=>{ev.preventDefault();const v=$('pinI').value.trim();
    try{if(!demo)await api({a:'check',pin:v});pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}closeSheet();renderNews();tab('desk')}catch(x){$('pinM').textContent='קוד שגוי'}});
  if(b.id==='pushOn')return enablePush(b);
- if(b.id==='pushOff'){if(OS)OS.User.PushSubscription.optOut().then(renderPush);return}
+ if(b.id==='pushOff'){wantPush=false;if(OS)OS.User.PushSubscription.optOut().then(renderPush);else renderPush();return}
  if(b.id==='logout'){pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews();return tab('news')}
  if(b.id==='saveCfg'){const c=+$('candle').value;const cfg={...(S.cfg||{}),prayers:draft,parasha:$('parasha').value.trim(),candle:isFinite(c)?c:20};b.disabled=true;$('cfgMsg').textContent='שומר…';
    api({a:'cfg',cfg,pin}).then(j=>{apply(j);draft=null;renderDesk();$('cfgMsg').textContent='נשמר ✓'}).catch(()=>$('cfgMsg').textContent='השמירה נכשלה').finally(()=>b.disabled=false)}
@@ -458,23 +458,33 @@ function renderPush(){
  const w=$('pushWrap');if(!ONESIGNAL_APP_ID||demo){w.hidden=true;return}w.hidden=false;
  if(isIOS&&!standalone){w.innerHTML=`<div class="card push">${BELL}<div><b>רוצים התראות על מניינים?</b><span class="note">באייפון: לחצו על כפתור השיתוף ב-Safari ← "הוספה למסך הבית", ופתחו את האפליקציה משם.</span></div></div>`;return}
  if(!('Notification' in window)){w.hidden=true;return}
- const on=OS&&OS.User.PushSubscription.optedIn&&Notification.permission==='granted';
+ const on=Notification.permission==='granted'&&(OS?OS.User.PushSubscription.optedIn:wantPush);
  if(on){w.innerHTML=`<div class="card push">${BELL}<div><b>התראות פעילות</b><span class="note">הודעות גבאים, חסרים למניין ו"יש מניין!". בשבת אין התראות.</span></div><button id="pushOff">כיבוי</button></div>`;return}
  if(Notification.permission==='denied'){w.innerHTML=`<div class="card push">${BELL}<div><b>ההתראות חסומות</b><span class="note">אפשר להפעיל אותן מחדש בהגדרות הדפדפן או הטלפון.</span></div></div>`;return}
- w.innerHTML=`<div class="card push">${BELL}<div><b>לא לפספס מניין</b><span class="note">התראה כשחסרים אנשים, כשיש מניין ועל הודעות הגבאים.</span></div><button id="pushOn" ${OS?'':'disabled'}>הפעלה</button></div>`;
+ w.innerHTML=`<div class="card push">${BELL}<div><b>לא לפספס מניין</b><span class="note">התראה כשחסרים אנשים, כשיש מניין ועל הודעות הגבאים.</span></div><button id="pushOn">הפעלה</button></div>`;
 }
+let wantPush=false;
 async function enablePush(b){
- if(!OS)return;b.disabled=true;
- try{await OS.Notifications.requestPermission();if(Notification.permission==='granted'&&!OS.User.PushSubscription.optedIn)await OS.User.PushSubscription.optIn();
-  if(Notification.permission==='granted')toast('ההתראות הופעלו ✓')}catch(e){toast('לא הצלחנו להפעיל התראות')}
- renderPush();
+ b.disabled=true;
+ try{
+  // באייפון חייבים לבקש הרשאה ישירות מהלחיצה, גם אם OneSignal עוד נטען
+  if(OS)await OS.Notifications.requestPermission();else await Notification.requestPermission();
+  if(Notification.permission==='granted'){
+   if(OS){if(!OS.User.PushSubscription.optedIn)await OS.User.PushSubscription.optIn()}else wantPush=true;
+   toast('ההתראות הופעלו ✓');
+  }else toast('לא אושרו התראות');
+ }catch(e){toast('לא הצלחנו להפעיל התראות')}
+ b.disabled=false;renderPush();
 }
 if(ONESIGNAL_APP_ID&&!demo&&!(isIOS&&!standalone)){
  window.OneSignalDeferred=window.OneSignalDeferred||[];
  const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;document.head.appendChild(sc);
  OneSignalDeferred.push(async o=>{
   try{await o.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'mishkan-shalom/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/mishkan-shalom/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});
-   OS=o;await o.login(me.id);o.User.PushSubscription.addEventListener('change',renderPush)}catch(e){console.warn('OneSignal',e)}
+   OS=o;renderPush();o.User.PushSubscription.addEventListener('change',renderPush);
+   o.login(me.id).catch(e=>console.warn('OneSignal login',e));
+   if(wantPush&&Notification.permission==='granted'&&!o.User.PushSubscription.optedIn)await o.User.PushSubscription.optIn();
+  }catch(e){console.warn('OneSignal',e)}
   renderPush();
  });
 }
