@@ -8,6 +8,7 @@ const SS = SpreadsheetApp.openById('1ZO2FWjVCN0sOavpSEUmquaZYSP9WyCMHttcvDBqO3LI
 const P = PropertiesService.getScriptProperties();
 const APP_URL = 'https://davidkatz0406.github.io/mishkan-shalom/';
 const LAT = 32.1306, LON = 34.9886;
+const ONESIGNAL_APP_ID = '66452d5c-7df3-45ba-a2f9-fc30d157fad8'; // ציבורי. המפתח הסודי נשמר ב-Script Properties בשם ONESIGNAL_KEY
 
 const DEFAULT_CFG = {parasha: '', candle: 20, prayers: [
   {id: 'shach',  name: 'שחרית',            days: [0,1,2,3,4,5], t: '06:00'},
@@ -32,7 +33,7 @@ function installTriggers() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'checkMinyan')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('checkMinyan').timeBased().everyMinutes(10).create();
-  Logger.log('טריגר הותקן. OneSignal מוגדר: ' + !!(P.getProperty('ONESIGNAL_KEY') && P.getProperty('ONESIGNAL_APP_ID')));
+  Logger.log('טריגר הותקן. מפתח OneSignal הוזן: ' + !!P.getProperty('ONESIGNAL_KEY'));
 }
 
 /** בדיקת שליחה ידנית מהעורך */
@@ -153,7 +154,7 @@ function checkMinyan() {
 
 /** target: {all:true} או {devices:[...]}. מחזיר את תשובת OneSignal או סיבת דילוג */
 function push_(target, heading, content) {
-  const key = P.getProperty('ONESIGNAL_KEY'), app = P.getProperty('ONESIGNAL_APP_ID');
+  const key = P.getProperty('ONESIGNAL_KEY'), app = P.getProperty('ONESIGNAL_APP_ID') || ONESIGNAL_APP_ID;
   if (!key || !app) return 'skip: OneSignal not configured';
   if (isShabbat_(Date.now())) return 'skip: shabbat';
   const body = {app_id: app, headings: {en: heading, he: heading}, contents: {en: content, he: content}, url: APP_URL};

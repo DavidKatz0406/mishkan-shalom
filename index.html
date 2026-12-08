@@ -230,7 +230,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 const API_URL='https://script.google.com/macros/s/AKfycbzWfrqZTjPD0yoKtHPXVNeJHwiQFFJcv1saUoKslNdPiH3oeYtKZXsUHywrgacm75YWPA/exec';
 
 /* ===== מזהה האפליקציה ב-OneSignal (ציבורי). ריק = בלי התראות פוש ===== */
-const ONESIGNAL_APP_ID='';
+const ONESIGNAL_APP_ID='66452d5c-7df3-45ba-a2f9-fc30d157fad8',ONESIGNAL_SAFARI_ID='web.onesignal.auto.18c6dc90-7633-4ce6-8875-ae2763214094';
 
 const LAT=32.1306,LON=34.9886,TZ='Asia/Jerusalem';
 const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],DAYN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -473,7 +473,7 @@ if(ONESIGNAL_APP_ID&&!demo&&!(isIOS&&!standalone)){
  window.OneSignalDeferred=window.OneSignalDeferred||[];
  const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;document.head.appendChild(sc);
  OneSignalDeferred.push(async o=>{
-  try{await o.init({appId:ONESIGNAL_APP_ID,serviceWorkerPath:'mishkan-shalom/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/mishkan-shalom/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});
+  try{await o.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'mishkan-shalom/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/mishkan-shalom/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});
    OS=o;await o.login(me.id);o.User.PushSubscription.addEventListener('change',renderPush)}catch(e){console.warn('OneSignal',e)}
   renderPush();
  });
