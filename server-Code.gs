@@ -1,14 +1,13 @@
 /**
  * משכן שלום – שרת האפליקציה (Google Apps Script)
  * שומר את זמני התפילות, ההודעות ואישורי ההגעה בגיליון "משכן שלום - נתונים",
- * ושולח התראות פוש דרך OneSignal.
+ * ושולח התראות Web Push ישירות לטלפונים (בלי שירות צד שלישי).
  */
 const TZ = 'Asia/Jerusalem';
 const SS = SpreadsheetApp.openById('1ZO2FWjVCN0sOavpSEUmquaZYSP9WyCMHttcvDBqO3LI');
 const P = PropertiesService.getScriptProperties();
 const APP_URL = 'https://davidkatz0406.github.io/mishkan-shalom/';
 const LAT = 32.1306, LON = 34.9886;
-const ONESIGNAL_APP_ID = '66452d5c-7df3-45ba-a2f9-fc30d157fad8'; // ציבורי. המפתח הסודי נשמר ב-Script Properties בשם ONESIGNAL_KEY
 
 const DEFAULT_CFG = {parasha: '', candle: 20, prayers: [
   {id: 'shach',  name: 'שחרית',            days: [0,1,2,3,4,5], t: '06:00'},
@@ -33,7 +32,8 @@ function installTriggers() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'checkMinyan')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('checkMinyan').timeBased().everyMinutes(10).create();
-  Logger.log('טריגר הותקן. מפתח OneSignal הוזן: ' + !!P.getProperty('ONESIGNAL_KEY'));
+  vapidSetup();
+  Logger.log('טריגר הותקן. מנויים להתראות: ' + Math.max(0, subSheet_().getLastRow() - 1));
 }
 
 /** בדיקת שליחה ידנית מהעורך */
@@ -62,10 +62,14 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_()};
 }
 
-function doGet() { return out_(snapshot_()); }
+function doGet(e) {
+  const q = (e && e.parameter) || {};
+  if (q.inbox !== undefined) return out_({ok: true, n: inbox_(String(q.inbox))});
+  return out_(snapshot_());
+}
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -95,6 +99,15 @@ function doPost(e) {
         } catch (err) { console.error(err); }
       }
       return out_(snap);
+    }
+
+    if (b.a === 'sub' || b.a === 'unsub') {
+      const d = clip_(b.d, 30), ep = clip_(b.ep, 1000);
+      if (!d || !/^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//.test(ep)) return out_({ok: false, err: 'bad'});
+      const s = subSheet_(), rows = s.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][1]) === ep || String(rows[i][0]) === d) s.deleteRow(i + 1);
+      if (b.a === 'sub') s.appendRow([d, ep, new Date()]);
+      return out_({ok: true});
     }
 
     // מכאן: פעולות גבאי בלבד
@@ -152,25 +165,36 @@ function checkMinyan() {
   });
 }
 
-/** target: {all:true} או {devices:[...]}. מחזיר את תשובת OneSignal או סיבת דילוג */
+/** target: {all:true} או {devices:[...]}. רושם את ההתראה ושולח push ריק; הטלפון מושך את התוכן מ-inbox */
 function push_(target, heading, content) {
-  const key = P.getProperty('ONESIGNAL_KEY'), app = P.getProperty('ONESIGNAL_APP_ID') || ONESIGNAL_APP_ID;
-  if (!key || !app) return 'skip: OneSignal not configured';
-  if (isShabbat_(Date.now())) return 'skip: shabbat';
-  const body = {app_id: app, headings: {en: heading, he: heading}, contents: {en: content, he: content}, url: APP_URL};
-  if (target.devices) {
-    const ids = target.devices.filter(Boolean).slice(0, 2000);
-    if (!ids.length) return 'skip: no devices';
-    body.include_aliases = {external_id: ids};
-    body.target_channel = 'push';
-  } else {
-    body.included_segments = ['Total Subscriptions'];
-  }
-  const r = UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: {Authorization: 'Key ' + key}, payload: JSON.stringify(body)
+  if (isShabbat_(Date.now())) return 'skip: shabbat/yom tov';
+  if (!P.getProperty('VAPID_D')) return 'skip: vapid not set';
+  const to = target.devices ? target.devices.filter(Boolean) : null;
+  if (to && !to.length) return 'skip: no devices';
+  const list = JSON.parse(P.getProperty('NOTIFS') || '[]');
+  list.unshift({id: 'n' + Date.now(), ts: Date.now(), t: clip_(heading, 80), b: clip_(content, 200), to: to});
+  P.setProperty('NOTIFS', JSON.stringify(list.slice(0, 20)));
+  const s = subSheet_(), rows = s.getDataRange().getValues().slice(1)
+    .map((r, i) => ({row: i + 2, d: String(r[0]), ep: String(r[1])}))
+    .filter(r => r.ep && (!to || to.indexOf(r.d) >= 0));
+  if (!rows.length) return 'skip: no subscribers';
+  const reqs = rows.map(r => {
+    const aud = r.ep.match(/^https:\/\/[^/]+/)[0];
+    return {url: r.ep, method: 'post', muteHttpExceptions: true, payload: '',
+      headers: {TTL: '7200', Urgency: 'high', Authorization: 'vapid t=' + vapidJwt_(aud) + ', k=' + vapidPublic_()}};
   });
-  return r.getResponseCode() + ' ' + r.getContentText().slice(0, 200);
+  const res = UrlFetchApp.fetchAll(reqs), gone = [];
+  let ok = 0;
+  res.forEach((r, i) => { const code = r.getResponseCode(); if (code >= 200 && code < 300) ok++; else if (code === 404 || code === 410) gone.push(rows[i].row); });
+  gone.sort((a, b) => b - a).forEach(row => s.deleteRow(row));
+  return 'sent ' + ok + '/' + rows.length + (gone.length ? ', removed ' + gone.length : '');
+}
+function subSheet_() { return sheet_('מנויים', ['מכשיר', 'כתובת', 'נוצר']); }
+/** ההתראה האחרונה למכשיר הזה (עד 3 שעות אחורה) – הטלפון מציג אותה כשמגיע push */
+function inbox_(d) {
+  const list = JSON.parse(P.getProperty('NOTIFS') || '[]'), min = Date.now() - 3 * 36e5;
+  const n = list.filter(x => x.ts > min && (!x.to || x.to.indexOf(d) >= 0))[0];
+  return n ? {id: n.id, t: n.t, b: n.b} : null;
 }
 
 /* ===================== זמנים (זהה לחישוב באפליקציה) ===================== */
@@ -241,4 +265,87 @@ function isShabbat_(ms) {
   if (today && ms < zm_(a).tzeit) return true;
   if (tomorrow && ms >= zm_(a).candle) return true;
   return false;
+}
+
+/* ===================== Web Push (VAPID / ES256 על P-256) ===================== */
+// מימוש עצמאי של חתימת ES256 עם BigInt, כי ב-Apps Script אין קריפטוגרפיה של עקומים אליפטיים.
+// המפתח הפרטי נוצר בתוך השרת (vapidSetup) ונשמר ב-Script Properties בלבד.
+const EC_ = (() => {
+  const p = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+  const n = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+  const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
+             0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n, 1n];
+  const md = (a, m) => { const r = a % m; return r < 0n ? r + m : r; };
+  const pw = (b, e, m) => { let r = 1n; b = md(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
+  const inv = (a, m) => pw(a, m - 2n, m);
+  function dbl(P) {
+    const [X, Y, Z] = P; if (Y === 0n || Z === 0n) return [0n, 1n, 0n];
+    const Z2 = Z * Z % p, M = 3n * md((X - Z2) * (X + Z2), p) % p, Y2 = Y * Y % p, S = 4n * X * Y2 % p;
+    const X3 = md(M * M - 2n * S, p), Y3 = md(M * (S - X3) - 8n * Y2 * Y2, p), Z3 = 2n * Y * Z % p;
+    return [X3, Y3, Z3];
+  }
+  function add(P, Q) {
+    if (P[2] === 0n) return Q; if (Q[2] === 0n) return P;
+    const Z1s = P[2] * P[2] % p, Z2s = Q[2] * Q[2] % p;
+    const U1 = P[0] * Z2s % p, U2 = Q[0] * Z1s % p, S1 = P[1] * Z2s % p * Q[2] % p, S2 = Q[1] * Z1s % p * P[2] % p;
+    if (U1 === U2) return S1 === S2 ? dbl(P) : [0n, 1n, 0n];
+    const H = md(U2 - U1, p), R = md(S2 - S1, p), H2 = H * H % p, H3 = H2 * H % p, U1H2 = U1 * H2 % p;
+    const X3 = md(R * R - H3 - 2n * U1H2, p), Y3 = md(R * (U1H2 - X3) - S1 * H3, p), Z3 = H * P[2] % p * Q[2] % p;
+    return [X3, Y3, Z3];
+  }
+  function mul(k, P) { let R = [0n, 1n, 0n]; for (let i = BigInt(k.toString(2).length) - 1n; i >= 0n; i--) { R = dbl(R); if ((k >> i) & 1n) R = add(R, P); } return R; }
+  function aff(P) { const zi = inv(P[2], p), zi2 = zi * zi % p; return [P[0] * zi2 % p, P[1] * zi2 % p * zi % p]; }
+  return {p, n, G, md, inv, mul, aff};
+})();
+
+const hex32_ = x => x.toString(16).padStart(64, '0');
+const bytesToHex_ = b => b.map(v => ((v + 256) % 256).toString(16).padStart(2, '0')).join('');
+const hexToBytes_ = h => { const o = []; for (let i = 0; i < h.length; i += 2) { const v = parseInt(h.substr(i, 2), 16); o.push(v > 127 ? v - 256 : v); } return o; };
+const b64u_ = bytes => Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+const sha256_ = bytes => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+
+/** הרץ פעם אחת מהעורך: יוצר זוג מפתחות VAPID לשרת */
+function vapidSetup() {
+  if (P.getProperty('VAPID_D')) { Logger.log('קיים. מפתח ציבורי: ' + vapidPublic_()); return; }
+  const seed = Utilities.newBlob(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now()).getBytes();
+  const d = EC_.md(BigInt('0x' + bytesToHex_(sha256_(seed))), EC_.n - 1n) + 1n;
+  P.setProperty('VAPID_D', hex32_(d));
+  Logger.log('נוצר. מפתח ציבורי: ' + vapidPublic_());
+}
+function vapidPublic_() {
+  const h = P.getProperty('VAPID_D'); if (!h) return '';
+  const cached = P.getProperty('VAPID_PUB'); if (cached) return cached;
+  const Q = EC_.aff(EC_.mul(BigInt('0x' + h), EC_.G));
+  const pub = b64u_(hexToBytes_('04' + hex32_(Q[0]) + hex32_(Q[1])));
+  P.setProperty('VAPID_PUB', pub);
+  return pub;
+}
+function es256Sign_(msgBytes) {
+  const d = BigInt('0x' + P.getProperty('VAPID_D')), hb = sha256_(msgBytes), e = BigInt('0x' + bytesToHex_(hb));
+  for (let ctr = 0; ctr < 50; ctr++) {
+    const kb = Utilities.computeHmacSha256Signature(hb.concat([ctr]).concat(Utilities.newBlob(Utilities.getUuid()).getBytes()), hexToBytes_(hex32_(d)));
+    const k = EC_.md(BigInt('0x' + bytesToHex_(kb)), EC_.n); if (k === 0n) continue;
+    const r = EC_.md(EC_.aff(EC_.mul(k, EC_.G))[0], EC_.n); if (r === 0n) continue;
+    const s = EC_.md(EC_.inv(k, EC_.n) * (e + r * d), EC_.n); if (s === 0n) continue;
+    return hexToBytes_(hex32_(r) + hex32_(s));
+  }
+  throw new Error('sign failed');
+}
+function vapidJwt_(aud) {
+  const cache = CacheService.getScriptCache(), ck = 'jwt|' + aud, hit = cache.get(ck);
+  if (hit) return hit;
+  const enc = o => b64u_(Utilities.newBlob(JSON.stringify(o)).getBytes());
+  const unsigned = enc({typ: 'JWT', alg: 'ES256'}) + '.' + enc({aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:mishkan-shalom@users.noreply.github.com'});
+  const jwt = unsigned + '.' + b64u_(es256Sign_(Utilities.newBlob(unsigned).getBytes()));
+  cache.put(ck, jwt, 6 * 3600);
+  return jwt;
+}
+/** שולח push ריק למנוי. מחזיר קוד HTTP */
+function sendWebPush_(endpoint) {
+  const aud = endpoint.match(/^https:\/\/[^/]+/)[0];
+  const r = UrlFetchApp.fetch(endpoint, {
+    method: 'post', muteHttpExceptions: true, payload: '',
+    headers: {TTL: '7200', Urgency: 'high', Authorization: 'vapid t=' + vapidJwt_(aud) + ', k=' + vapidPublic_()}
+  });
+  return r.getResponseCode();
 }

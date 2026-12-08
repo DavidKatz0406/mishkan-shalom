@@ -229,8 +229,6 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 /* ===== הגדרות: כתובת ה-Web App של Google Apps Script. ריק = מצב הדגמה ===== */
 const API_URL='https://script.google.com/macros/s/AKfycbzWfrqZTjPD0yoKtHPXVNeJHwiQFFJcv1saUoKslNdPiH3oeYtKZXsUHywrgacm75YWPA/exec';
 
-/* ===== מזהה האפליקציה ב-OneSignal (ציבורי). ריק = בלי התראות פוש ===== */
-const ONESIGNAL_APP_ID='66452d5c-7df3-45ba-a2f9-fc30d157fad8',ONESIGNAL_SAFARI_ID='web.onesignal.auto.18c6dc90-7633-4ce6-8875-ae2763214094';
 
 const LAT=32.1306,LON=34.9886,TZ='Asia/Jerusalem';
 const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],DAYN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -406,7 +404,7 @@ async function api(body){
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -447,7 +445,7 @@ document.addEventListener('click',e=>{
  if(b.id==='openDesk')return pin?tab('desk'):sheet(`<h3>כניסת גבאי</h3><form id="pinF"><input id="pinI" type="password" inputmode="numeric" placeholder="קוד גבאי" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`),$('pinF')&&($('pinF').onsubmit=async ev=>{ev.preventDefault();const v=$('pinI').value.trim();
    try{if(!demo)await api({a:'check',pin:v});pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}closeSheet();renderNews();tab('desk')}catch(x){$('pinM').textContent='קוד שגוי'}});
  if(b.id==='pushOn')return enablePush(b);
- if(b.id==='pushOff'){wantPush=false;if(OS)OS.User.PushSubscription.optOut().then(renderPush);else renderPush();return}
+ if(b.id==='pushOff')return disablePush(b);
  if(b.id==='logout'){pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews();return tab('news')}
  if(b.id==='saveCfg'){const c=+$('candle').value;const cfg={...(S.cfg||{}),prayers:draft,parasha:$('parasha').value.trim(),candle:isFinite(c)?c:20};b.disabled=true;$('cfgMsg').textContent='שומר…';
    api({a:'cfg',cfg,pin}).then(j=>{apply(j);draft=null;renderDesk();$('cfgMsg').textContent='נשמר ✓'}).catch(()=>$('cfgMsg').textContent='השמירה נכשלה').finally(()=>b.disabled=false)}
@@ -469,55 +467,58 @@ const seen=()=>+LS.get('mk_seen',0);
 function markSeen(){const t=S.ann.reduce((m,a)=>Math.max(m,+a.at||0),0);if(t>seen())LS.set('mk_seen',t)}
 function updDot(){const n=S.ann.filter(a=>+a.at>seen()).length;$('newsDot').hidden=!n||cur==='news'||cur==='desk'}
 
-/* ===== התראות פוש (OneSignal) ===== */
-let OS=null,osErr='',osT0=Date.now();
-const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+/* ===== התראות Web Push (ישירות, בלי צד שלישי) ===== */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const BELL='<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+let swReg=null,pushSub=null,pushErr='';
+function b64uBytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function card(title,note,btn){return`<div class="card push">${BELL}<div><b>${title}</b><span class="note">${note}</span></div>${btn||''}</div>`}
 function renderPush(){
- const w=$('pushWrap');if(!ONESIGNAL_APP_ID||demo){w.hidden=true;return}w.hidden=false;
- renderPush2();const d=document.createElement('p');d.className='note';d.style.cssText='font-size:12px;margin:6px 4px 0;direction:ltr;text-align:left';
- d.textContent=`diag · ${isIOS?'iOS':'other'} · ${standalone?'app':'browser'} · perm:${'Notification' in window?Notification.permission:'none'} · sdk:${OS?'ok':osErr?'ERR '+osErr:(Date.now()-osT0>15000?'not loaded':'loading')} · sub:${OS?(OS.User.PushSubscription.optedIn?'on':'off'):'-'}`;
- w.appendChild(d);
+ const w=$('pushWrap');if(demo){w.hidden=true;return}w.hidden=false;
+ if(isIOS&&!standalone)w.innerHTML=card('רוצים התראות על מניינים?','באייפון: לחצו על כפתור השיתוף ב-Safari ← "הוספה למסך הבית", ופתחו את האפליקציה משם.');
+ else if(!canPush)w.innerHTML=card('התראות לא נתמכות במכשיר הזה','עדכנו את מערכת ההפעלה או פתחו ב-Chrome / Safari.');
+ else if(pushSub&&Notification.permission==='granted')w.innerHTML=card('התראות פעילות','הודעות גבאים, חסרים למניין ו"יש מניין!". בשבת ובחג אין התראות.','<button id="pushOff">כיבוי</button>');
+ else if(Notification.permission==='denied')w.innerHTML=card('ההתראות חסומות','אפשר להפעיל אותן מחדש בהגדרות הטלפון ← התראות ← משכן שלום.');
+ else w.innerHTML=card('לא לפספס מניין','התראה כשחסרים אנשים, כשיש מניין ועל הודעות הגבאים.','<button id="pushOn">הפעלה</button>');
+ if(pushErr){const d=document.createElement('p');d.className='note';d.style.cssText='font-size:12px;margin:6px 4px 0;direction:ltr;text-align:left';d.textContent='diag: '+pushErr;w.appendChild(d)}
 }
-function renderPush2(){
- const w=$('pushWrap');
- if(isIOS&&!standalone){w.innerHTML=`<div class="card push">${BELL}<div><b>רוצים התראות על מניינים?</b><span class="note">באייפון: לחצו על כפתור השיתוף ב-Safari ← "הוספה למסך הבית", ופתחו את האפליקציה משם.</span></div></div>`;return}
- if(!('Notification' in window)){w.hidden=true;return}
- const on=Notification.permission==='granted'&&OS&&OS.User.PushSubscription.optedIn;
- if(Notification.permission==='granted'&&!OS){w.innerHTML=`<div class="card push">${BELL}<div><b>מחבר את ההתראות…</b><span class="note">אם ההודעה הזו נשארת, סגרו ופתחו את האפליקציה.</span></div></div>`;return}
- if(on){w.innerHTML=`<div class="card push">${BELL}<div><b>התראות פעילות</b><span class="note">הודעות גבאים, חסרים למניין ו"יש מניין!". בשבת אין התראות.</span></div><button id="pushOff">כיבוי</button></div>`;return}
- if(Notification.permission==='denied'){w.innerHTML=`<div class="card push">${BELL}<div><b>ההתראות חסומות</b><span class="note">אפשר להפעיל אותן מחדש בהגדרות הדפדפן או הטלפון.</span></div></div>`;return}
- w.innerHTML=`<div class="card push">${BELL}<div><b>לא לפספס מניין</b><span class="note">התראה כשחסרים אנשים, כשיש מניין ועל הודעות הגבאים.</span></div><button id="pushOn">הפעלה</button></div>`;
+async function saveSub(sub){
+ const ep=sub&&sub.endpoint;if(!ep)return;
+ if(LS.get('mk_sub','')===ep)return;
+ const r=await api({a:'sub',d:me.id,ep});if(r&&r.ok!==false)LS.set('mk_sub',ep);
 }
-let wantPush=false;
 async function enablePush(b){
- b.disabled=true;
+ b.disabled=true;pushErr='';
  try{
-  // באייפון חייבים לבקש הרשאה ישירות מהלחיצה, גם אם OneSignal עוד נטען
-  if(OS)await OS.Notifications.requestPermission();else await Notification.requestPermission();
-  if(Notification.permission==='granted'){
-   if(OS){if(!OS.User.PushSubscription.optedIn)await OS.User.PushSubscription.optIn()}else wantPush=true;
-   toast('ההתראות הופעלו ✓');
-  }else toast('לא אושרו התראות');
- }catch(e){toast('לא הצלחנו להפעיל התראות')}
+  const key=S.vapid;if(!key)throw new Error('no server key');
+  const reg=swReg||await navigator.serviceWorker.ready;
+  // subscribe מבקש הרשאה בעצמו – חייב לקרות ישירות מהלחיצה (דרישת אייפון)
+  pushSub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});
+  LS.set('mk_sub','');await saveSub(pushSub);toast('ההתראות הופעלו ✓');
+ }catch(e){pushErr=String(e&&e.message||e).slice(0,90);if(Notification.permission!=='denied')toast('לא הצלחנו להפעיל התראות')}
  b.disabled=false;renderPush();
 }
-if(ONESIGNAL_APP_ID&&!demo&&!(isIOS&&!standalone)){
- window.OneSignalDeferred=window.OneSignalDeferred||[];
- const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{osErr='sdk script blocked';renderPush()};setTimeout(renderPush,16000);document.head.appendChild(sc);
- OneSignalDeferred.push(async o=>{
-  try{await o.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'mishkan-shalom/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/mishkan-shalom/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});
-   OS=o;renderPush();o.User.PushSubscription.addEventListener('change',renderPush);
-   o.login(me.id).catch(e=>console.warn('OneSignal login',e));
-   if(wantPush&&Notification.permission==='granted'&&!o.User.PushSubscription.optedIn)await o.User.PushSubscription.optIn();
-  }catch(e){osErr=String(e&&e.message||e).slice(0,80);console.warn('OneSignal',e)}
-  renderPush();
- });
+async function disablePush(b){
+ b.disabled=true;
+ try{const ep=pushSub&&pushSub.endpoint;if(pushSub)await pushSub.unsubscribe();pushSub=null;LS.set('mk_sub','');if(ep)await api({a:'unsub',d:me.id,ep})}catch(e){}
+ renderPush();
+}
+async function initPush(){
+ if(demo||!canPush||(isIOS&&!standalone))return renderPush();
+ try{
+  // ניקוי עובד ישן של OneSignal אם נרשם בעבר
+  for(const r of await navigator.serviceWorker.getRegistrations())if(r.active&&/OneSignal/.test(r.active.scriptURL))await r.unregister();
+  swReg=await navigator.serviceWorker.register('sw.js?d='+encodeURIComponent(me.id));
+  pushSub=await swReg.pushManager.getSubscription();
+  if(pushSub&&Notification.permission==='granted')saveSub(pushSub).catch(()=>{});
+ }catch(e){pushErr=String(e&&e.message||e).slice(0,90)}
+ renderPush();
 }
 
 /* ===== הפעלה ===== */
 const cache=LS.get('mk_cache',null);if(cache&&cache.cfg){S=cache}
-renderAll();updDot();renderPush();tab(['home','prayers','zmanim','news','desk'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+renderAll();updDot();initPush();tab(['home','prayers','zmanim','news','desk'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
 refresh();
 setInterval(()=>{if(document.visibilityState==='visible')refresh()},20000);
 setInterval(()=>{renderHome();drawArc()},60000);
