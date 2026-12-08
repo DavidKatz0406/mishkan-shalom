@@ -200,9 +200,25 @@ function zm_(a) {
   return {netz, shkia, hatzot: netz + 6 * sh, plag: netz + 10.75 * sh, tzeit: sun_(a, 98.5, 0),
     candle: shkia - (c.candle != null ? +c.candle : 20) * 6e4};
 }
+/* חגים: יום טוב לפי מנהג ארץ ישראל */
+const HEBF_ = new Intl.DateTimeFormat('en-u-ca-hebrew', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+const YT_ = {Tishri: {1: 'ראש השנה', 2: 'ראש השנה', 10: 'יום כיפור', 15: 'סוכות', 22: 'שמחת תורה'}, Nisan: {15: 'פסח', 21: 'שביעי של פסח'}, Sivan: {6: 'שבועות'}};
+function addD_(a, n) { const t = new Date(Date.UTC(a[0], a[1] - 1, a[2] + n)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; }
+function yomTov_(a) {
+  try {
+    const o = {}; HEBF_.formatToParts(new Date(Date.UTC(a[0], a[1] - 1, a[2], 12))).forEach(p => o[p.type] = p.value);
+    return (YT_[o.month] || {})[+o.day] || '';
+  } catch (e) { return ''; }
+}
+/** בדיקה מהעורך: זיהוי חגים בשרת */
+function testHolidays() {
+  ['2026-09-12', '2026-09-21', '2026-10-03', '2027-04-22', '2027-06-11', '2026-12-09'].forEach(d => Logger.log(d + ' ' + (yomTov_(parse_(d)) || '-')));
+}
+
 function prayersOn_(ymd) {
-  const a = parse_(ymd), w = wday_(a), z = zm_(a);
-  return (cfg_().prayers || []).filter(p => p.date ? p.date === ymd : (p.days || []).indexOf(w) >= 0).map(p => {
+  const a = parse_(ymd), w = yomTov_(a) ? 6 : wday_(a), z = zm_(a), all = cfg_().prayers || [];
+  const special = all.some(p => p.date === ymd); // תפילות לתאריך מסוים מחליפות את הקבועות
+  return all.filter(p => p.date ? p.date === ymd : !special && (p.days || []).indexOf(w) >= 0).map(p => {
     let ms;
     if (p.rel) {
       const o = +p.off || 0, v = z[p.rel] + o * 6e4;
@@ -218,10 +234,11 @@ function prayerByKey_(k) {
   const ymd = k.slice(0, 10), id = k.slice(11);
   return prayersOn_(ymd).filter(p => p.id === id)[0] || null;
 }
-/** שבת: מהדלקת נרות ביום שישי עד צאת הכוכבים במוצאי שבת – לא נשלחות התראות */
+/** שבת ויום טוב: מהדלקת נרות עד צאת הכוכבים – לא נשלחות התראות */
 function isShabbat_(ms) {
   const a = parse_(ymd_(ms)), w = wday_(a);
-  if (w === 5) return ms >= zm_(a).candle;
-  if (w === 6) return ms < zm_(a).tzeit;
+  const today = w === 6 || !!yomTov_(a), tomorrow = w === 5 || !!yomTov_(addD_(a, 1));
+  if (today && ms < zm_(a).tzeit) return true;
+  if (tomorrow && ms >= zm_(a).candle) return true;
   return false;
 }

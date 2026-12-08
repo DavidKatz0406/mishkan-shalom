@@ -284,9 +284,25 @@ function prT(p,a,z){
  if(p.rel){const b=z[p.rel];if(b==null)return null;const o=+p.off||0,v=b+o*6e4;return(p.rel==='tzeit'||o>0)?Math.ceil(v/3e5)*3e5:Math.floor(v/3e5)*3e5}
  const[h,mi]=String(p.t||'0:0').split(':').map(Number);return jer(a[0],a[1],a[2],h||0,mi||0);
 }
+/* ===== חגים (לוח עברי, מנהג ארץ ישראל) ===== */
+const HEBF=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+function hebP(a){const o={};try{for(const p of HEBF.formatToParts(new Date(Date.UTC(a[0],a[1]-1,a[2],12))))o[p.type]=p.value}catch(e){}return{d:+o.day,m:o.month||''}}
+const YT={Tishri:{1:'ראש השנה',2:'ראש השנה',10:'יום כיפור',15:'סוכות',22:'שמחת תורה'},Nisan:{15:'פסח',21:'שביעי של פסח'},Sivan:{6:'שבועות'}};
+function yomTov(a){const h=hebP(a);return(YT[h.m]||{})[h.d]||''}
+function holiday(a){
+ const y=yomTov(a);if(y)return y;const h=hebP(a),n=yomTov(addD(a,1));if(n)return'ערב '+n;
+ if(h.m==='Tishri'&&h.d>15&&h.d<21)return'חול המועד סוכות';if(h.m==='Tishri'&&h.d===21)return'הושענא רבה';
+ if(h.m==='Nisan'&&h.d>15&&h.d<21)return'חול המועד פסח';
+ for(let i=0;i<8;i++){const q=hebP(addD(a,-i));if(q.m==='Kislev'&&q.d===25)return'חנוכה · יום '+(i+1)}
+ if((h.m==='Adar'||h.m==='Adar II')&&h.d===14)return'פורים';if((h.m==='Adar'||h.m==='Adar II')&&h.d===15)return'שושן פורים';
+ return'';
+}
+/** החג הקרוב בתוך 10 ימים: {name, erev, end} */
+function nextYT(t){for(let i=0;i<=10;i++){const a=addD(t,i),n=yomTov(a);if(n){let e=a;while(yomTov(addD(e,1)))e=addD(e,1);let s=a;while(yomTov(addD(s,-1)))s=addD(s,-1);return{name:yomTov(s),erev:addD(s,-1),end:e}}}return null}
 function onDay(a){
- const c=S.cfg;if(!c||!Array.isArray(c.prayers))return[];const w=wday(a),k=key(a),z=zm(a);
- return c.prayers.filter(p=>p.date?p.date===k:Array.isArray(p.days)&&p.days.includes(w)).map(p=>({...p,ms:prT(p,a,z),k:k+'|'+p.id})).sort((x,y)=>x.ms-y.ms);
+ const c=S.cfg;if(!c||!Array.isArray(c.prayers))return[];const k=key(a),z=zm(a),w=yomTov(a)?6:wday(a),special=c.prayers.some(p=>p.date===k);
+ // ביום טוב: סדר תפילות של שבת. אם הגבאי הגדיר תפילות לתאריך הזה – רק הן
+ return c.prayers.filter(p=>p.date?p.date===k:!special&&Array.isArray(p.days)&&p.days.includes(w)).map(p=>({...p,ms:prT(p,a,z),k:k+'|'+p.id})).sort((x,y)=>x.ms-y.ms);
 }
 function cnt(k){let n=0,who=[],mine=0;for(const r of S.att)if(r.k===k&&+r.c>0){n+=+r.c;who.push(r);if(r.d===me.id)mine=+r.c}return{n,who,mine}}
 function nextPr(){const t=today();for(let i=0;i<4;i++){const a=addD(t,i);for(const p of onDay(a))if(p.ms>Date.now()-20*6e4)return{p,a}}return null}
@@ -303,7 +319,7 @@ function ringSVG(n,big,k){
 }
 function renderHome(){
  const t=today(),nx=nextPr();
- $('hdate').textContent=heb(t)+' · יום '+DAYN[wday(t)];
+ const hl=holiday(t);$('hdate').textContent=heb(t)+' · '+(hl||'יום '+DAYN[wday(t)]);
  const h=parts(Date.now()).hour;$('greet').textContent=(h<5||h>=22?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':'ערב טוב')+(me.name?', '+me.name:'');
  if(!nx){$('ring').innerHTML=ringSVG(0,1,'x');$('next').innerHTML=`<div class="lbl">${S.cfg?'אין תפילות קרובות':'טוען נתונים…'}</div>`}
  else{
@@ -320,7 +336,9 @@ function renderHome(){
  $('today').innerHTML=list.length?list.map(p=>{const c=cnt(p.k),past=p.ms<Date.now()-30*6e4;
   return`<button class="card mini${past?' past':''}" data-jump="${esc(p.id)}"><svg viewBox="0 0 220 220">${ringSVG(c.n,0,'m'+p.k)}</svg><div class="t">${hm(p.ms)}</div><div class="n">${esc(p.name)}</div></button>`}).join(''):'<p class="empty">אין תפילות היום.</p>';
  let fri=t;while(wday(fri)!==5)fri=addD(fri,1);const sat=addD(fri,1),zf=zm(fri),zs=zm(sat),par=S.cfg&&S.cfg.parasha;
- $('shabWrap').innerHTML=`<div class="card hl"><h2 style="margin:0">שבת${par?' '+esc(par):''}</h2><div class="shab"><div>הדלקת נרות<b>${hm(zf.candle)}</b></div><div>יציאת השבת<b>${hm(zs.tzeit)}</b></div></div></div>`;
+ const yt=nextYT(t);let ytH='';
+ if(yt){const ze=zm(yt.erev),zx=zm(yt.end),late=yomTov(yt.erev);ytH=`<div class="card hl" style="margin-bottom:12px"><h2 style="margin:0">${esc(yt.name)}</h2><div class="shab"><div>הדלקת נרות${late?' (אחרי צאה״כ)':''}<b>${hm(late?ze.tzeit:ze.candle)}</b></div><div>צאת החג<b>${hm(zx.tzeit)}</b></div></div></div>`}
+ $('shabWrap').innerHTML=ytH+`<div class="card hl"><h2 style="margin:0">שבת${par?' '+esc(par):''}</h2><div class="shab"><div>הדלקת נרות<b>${hm(zf.candle)}</b></div><div>יציאת השבת<b>${hm(zs.tzeit)}</b></div></div></div>`;
  const an=S.ann[0];$('lastAnn').innerHTML=an?`<h2>הודעה אחרונה</h2><div class="card hl"><h3 style="font-size:20px">${esc(an.title)}${+an.at>seen()?'<span class="new">חדש</span>':''}</h3>${an.body?`<p style="margin:6px 0 0;white-space:pre-wrap">${esc(an.body)}</p>`:''}</div>`:'';
 }
 function renderPrayers(){
@@ -352,7 +370,8 @@ const arcRO=new ResizeObserver(drawArc);arcRO.observe($('arc'));
 function renderZmanim(){
  const a=today(),z=zm(a),w=wday(a),now=Date.now();$('zTitle').textContent='זמני היום · '+heb(a);
  const rows=[['עלות השחר',z.alot],['משיכיר',z.mish],['הנץ החמה',z.netz,1],['סוף ק״ש (מג״א)',z.shmaM],['סוף ק״ש (גר״א)',z.shma,1],['סוף זמן תפילה',z.tfila],['חצות היום',z.hatzot],['מנחה גדולה',z.mg],['מנחה קטנה',z.mk],['פלג המנחה',z.plag],['שקיעה',z.shkia,1],['צאת הכוכבים',z.tzeit]];
- if(w===5)rows.push(['הדלקת נרות',z.candle,1]);
+ const eYT=yomTov(addD(a,1)),iYT=yomTov(a);
+ if((w===5||eYT)&&!iYT)rows.push(['הדלקת נרות',z.candle,1]);if(iYT&&!yomTov(addD(a,1))&&w!==5)rows.push(['צאת החג',z.tzeit,1]);
  $('zmanim').innerHTML=rows.map(([l,v,k])=>`<div class="${k?'k':''}${v<now?' past':''}"><span>${l}</span><b>${hm(v)}</b></div>`).join('');drawArc();
 }
 function renderNews(){
@@ -451,14 +470,21 @@ function markSeen(){const t=S.ann.reduce((m,a)=>Math.max(m,+a.at||0),0);if(t>see
 function updDot(){const n=S.ann.filter(a=>+a.at>seen()).length;$('newsDot').hidden=!n||cur==='news'||cur==='desk'}
 
 /* ===== התראות פוש (OneSignal) ===== */
-let OS=null;
+let OS=null,osErr='',osT0=Date.now();
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const BELL='<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 function renderPush(){
  const w=$('pushWrap');if(!ONESIGNAL_APP_ID||demo){w.hidden=true;return}w.hidden=false;
+ renderPush2();const d=document.createElement('p');d.className='note';d.style.cssText='font-size:12px;margin:6px 4px 0;direction:ltr;text-align:left';
+ d.textContent=`diag · ${isIOS?'iOS':'other'} · ${standalone?'app':'browser'} · perm:${'Notification' in window?Notification.permission:'none'} · sdk:${OS?'ok':osErr?'ERR '+osErr:(Date.now()-osT0>15000?'not loaded':'loading')} · sub:${OS?(OS.User.PushSubscription.optedIn?'on':'off'):'-'}`;
+ w.appendChild(d);
+}
+function renderPush2(){
+ const w=$('pushWrap');
  if(isIOS&&!standalone){w.innerHTML=`<div class="card push">${BELL}<div><b>רוצים התראות על מניינים?</b><span class="note">באייפון: לחצו על כפתור השיתוף ב-Safari ← "הוספה למסך הבית", ופתחו את האפליקציה משם.</span></div></div>`;return}
  if(!('Notification' in window)){w.hidden=true;return}
- const on=Notification.permission==='granted'&&(OS?OS.User.PushSubscription.optedIn:wantPush);
+ const on=Notification.permission==='granted'&&OS&&OS.User.PushSubscription.optedIn;
+ if(Notification.permission==='granted'&&!OS){w.innerHTML=`<div class="card push">${BELL}<div><b>מחבר את ההתראות…</b><span class="note">אם ההודעה הזו נשארת, סגרו ופתחו את האפליקציה.</span></div></div>`;return}
  if(on){w.innerHTML=`<div class="card push">${BELL}<div><b>התראות פעילות</b><span class="note">הודעות גבאים, חסרים למניין ו"יש מניין!". בשבת אין התראות.</span></div><button id="pushOff">כיבוי</button></div>`;return}
  if(Notification.permission==='denied'){w.innerHTML=`<div class="card push">${BELL}<div><b>ההתראות חסומות</b><span class="note">אפשר להפעיל אותן מחדש בהגדרות הדפדפן או הטלפון.</span></div></div>`;return}
  w.innerHTML=`<div class="card push">${BELL}<div><b>לא לפספס מניין</b><span class="note">התראה כשחסרים אנשים, כשיש מניין ועל הודעות הגבאים.</span></div><button id="pushOn">הפעלה</button></div>`;
@@ -478,13 +504,13 @@ async function enablePush(b){
 }
 if(ONESIGNAL_APP_ID&&!demo&&!(isIOS&&!standalone)){
  window.OneSignalDeferred=window.OneSignalDeferred||[];
- const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;document.head.appendChild(sc);
+ const sc=document.createElement('script');sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;sc.onerror=()=>{osErr='sdk script blocked';renderPush()};setTimeout(renderPush,16000);document.head.appendChild(sc);
  OneSignalDeferred.push(async o=>{
   try{await o.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'mishkan-shalom/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/mishkan-shalom/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});
    OS=o;renderPush();o.User.PushSubscription.addEventListener('change',renderPush);
    o.login(me.id).catch(e=>console.warn('OneSignal login',e));
    if(wantPush&&Notification.permission==='granted'&&!o.User.PushSubscription.optedIn)await o.User.PushSubscription.optIn();
-  }catch(e){console.warn('OneSignal',e)}
+  }catch(e){osErr=String(e&&e.message||e).slice(0,80);console.warn('OneSignal',e)}
   renderPush();
  });
 }
