@@ -270,30 +270,31 @@ function isShabbat_(ms) {
 /* ===================== Web Push (VAPID / ES256 על P-256) ===================== */
 // מימוש עצמאי של חתימת ES256 עם BigInt, כי ב-Apps Script אין קריפטוגרפיה של עקומים אליפטיים.
 // המפתח הפרטי נוצר בתוך השרת (vapidSetup) ונשמר ב-Script Properties בלבד.
+const B0_ = BigInt(0), B1_ = BigInt(1), B2_ = BigInt(2), B3_ = BigInt(3), B4_ = BigInt(4), B8_ = BigInt(8);
 const EC_ = (() => {
-  const p = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
-  const n = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-  const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
-             0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n, 1n];
-  const md = (a, m) => { const r = a % m; return r < 0n ? r + m : r; };
-  const pw = (b, e, m) => { let r = 1n; b = md(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
-  const inv = (a, m) => pw(a, m - 2n, m);
+  const p = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+  const n = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const G = [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+             BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5'), B1_];
+  const md = (a, m) => { const r = a % m; return r < B0_ ? r + m : r; };
+  const pw = (b, e, m) => { let r = B1_; b = md(b, m); while (e > B0_) { if (e & B1_) r = r * b % m; b = b * b % m; e >>= B1_; } return r; };
+  const inv = (a, m) => pw(a, m - B2_, m);
   function dbl(P) {
-    const [X, Y, Z] = P; if (Y === 0n || Z === 0n) return [0n, 1n, 0n];
-    const Z2 = Z * Z % p, M = 3n * md((X - Z2) * (X + Z2), p) % p, Y2 = Y * Y % p, S = 4n * X * Y2 % p;
-    const X3 = md(M * M - 2n * S, p), Y3 = md(M * (S - X3) - 8n * Y2 * Y2, p), Z3 = 2n * Y * Z % p;
+    const [X, Y, Z] = P; if (Y === B0_ || Z === B0_) return [B0_, B1_, B0_];
+    const Z2 = Z * Z % p, M = B3_ * md((X - Z2) * (X + Z2), p) % p, Y2 = Y * Y % p, S = B4_ * X * Y2 % p;
+    const X3 = md(M * M - B2_ * S, p), Y3 = md(M * (S - X3) - B8_ * Y2 * Y2, p), Z3 = B2_ * Y * Z % p;
     return [X3, Y3, Z3];
   }
   function add(P, Q) {
-    if (P[2] === 0n) return Q; if (Q[2] === 0n) return P;
+    if (P[2] === B0_) return Q; if (Q[2] === B0_) return P;
     const Z1s = P[2] * P[2] % p, Z2s = Q[2] * Q[2] % p;
     const U1 = P[0] * Z2s % p, U2 = Q[0] * Z1s % p, S1 = P[1] * Z2s % p * Q[2] % p, S2 = Q[1] * Z1s % p * P[2] % p;
-    if (U1 === U2) return S1 === S2 ? dbl(P) : [0n, 1n, 0n];
+    if (U1 === U2) return S1 === S2 ? dbl(P) : [B0_, B1_, B0_];
     const H = md(U2 - U1, p), R = md(S2 - S1, p), H2 = H * H % p, H3 = H2 * H % p, U1H2 = U1 * H2 % p;
-    const X3 = md(R * R - H3 - 2n * U1H2, p), Y3 = md(R * (U1H2 - X3) - S1 * H3, p), Z3 = H * P[2] % p * Q[2] % p;
+    const X3 = md(R * R - H3 - B2_ * U1H2, p), Y3 = md(R * (U1H2 - X3) - S1 * H3, p), Z3 = H * P[2] % p * Q[2] % p;
     return [X3, Y3, Z3];
   }
-  function mul(k, P) { let R = [0n, 1n, 0n]; for (let i = BigInt(k.toString(2).length) - 1n; i >= 0n; i--) { R = dbl(R); if ((k >> i) & 1n) R = add(R, P); } return R; }
+  function mul(k, P) { let R = [B0_, B1_, B0_]; for (let i = BigInt(k.toString(2).length) - B1_; i >= B0_; i--) { R = dbl(R); if ((k >> i) & B1_) R = add(R, P); } return R; }
   function aff(P) { const zi = inv(P[2], p), zi2 = zi * zi % p; return [P[0] * zi2 % p, P[1] * zi2 % p * zi % p]; }
   return {p, n, G, md, inv, mul, aff};
 })();
@@ -308,7 +309,7 @@ const sha256_ = bytes => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_2
 function vapidSetup() {
   if (P.getProperty('VAPID_D')) { Logger.log('קיים. מפתח ציבורי: ' + vapidPublic_()); return; }
   const seed = Utilities.newBlob(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + Date.now()).getBytes();
-  const d = EC_.md(BigInt('0x' + bytesToHex_(sha256_(seed))), EC_.n - 1n) + 1n;
+  const d = EC_.md(BigInt('0x' + bytesToHex_(sha256_(seed))), EC_.n - B1_) + B1_;
   P.setProperty('VAPID_D', hex32_(d));
   Logger.log('נוצר. מפתח ציבורי: ' + vapidPublic_());
 }
@@ -324,9 +325,9 @@ function es256Sign_(msgBytes) {
   const d = BigInt('0x' + P.getProperty('VAPID_D')), hb = sha256_(msgBytes), e = BigInt('0x' + bytesToHex_(hb));
   for (let ctr = 0; ctr < 50; ctr++) {
     const kb = Utilities.computeHmacSha256Signature(hb.concat([ctr]).concat(Utilities.newBlob(Utilities.getUuid()).getBytes()), hexToBytes_(hex32_(d)));
-    const k = EC_.md(BigInt('0x' + bytesToHex_(kb)), EC_.n); if (k === 0n) continue;
-    const r = EC_.md(EC_.aff(EC_.mul(k, EC_.G))[0], EC_.n); if (r === 0n) continue;
-    const s = EC_.md(EC_.inv(k, EC_.n) * (e + r * d), EC_.n); if (s === 0n) continue;
+    const k = EC_.md(BigInt('0x' + bytesToHex_(kb)), EC_.n); if (k === B0_) continue;
+    const r = EC_.md(EC_.aff(EC_.mul(k, EC_.G))[0], EC_.n); if (r === B0_) continue;
+    const s = EC_.md(EC_.inv(k, EC_.n) * (e + r * d), EC_.n); if (s === B0_) continue;
     return hexToBytes_(hex32_(r) + hex32_(s));
   }
   throw new Error('sign failed');
