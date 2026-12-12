@@ -25,6 +25,17 @@ function setup() {
   if (!P.getProperty('CFG')) P.setProperty('CFG', JSON.stringify(DEFAULT_CFG));
   if (!P.getProperty('PIN')) P.setProperty('PIN', '1234');
   Logger.log('מוכן. קוד הגבאי הנוכחי: ' + P.getProperty('PIN'));
+  financeSetup();
+}
+
+/** הרץ פעם אחת מתוך העורך: יוצר את גיליונות התרומות ובודק שהוגדרו קודי גזבר ויו״ר */
+function financeSetup() {
+  memSheet_(); txSheet_(); logSheet_(); dutySheet_(); taskSheet_();
+  const t = String(P.getProperty('TPIN') || ''), c = String(P.getProperty('CPIN') || ''), g = String(P.getProperty('PIN') || '');
+  Logger.log('גיליונות תרומות מוכנים.');
+  Logger.log('קוד גזבר (TPIN): ' + (t.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
+  Logger.log('קוד יו״ר (CPIN): ' + (c.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
+  if (t && (t === c || t === g) || (c && c === g)) Logger.log('אזהרה: הקודים חייבים להיות שונים זה מזה');
 }
 
 /** הרץ פעם אחת מתוך העורך: בדיקת "חסרים למניין" כל 10 דקות */
@@ -62,7 +73,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_()};
 }
 
 function doGet(e) {
@@ -110,8 +121,31 @@ function doPost(e) {
       return out_({ok: true});
     }
 
+    // כרטיס תרומות אישי: נפתח רק עם הקישור האישי (32 תווים אקראיים)
+    if (b.a === 'card') return out_(card_(String(b.tok || '')));
+
+    // מכאן: בעלי תפקיד בלבד (גבאי / גזבר / יו״ר), עם הגנה מפני ניחוש קודים
+    if (locked_()) return out_({ok: false, err: 'locked'});
+    const role = role_(b.pin);
+    if (!role) { fail_(); return out_({ok: false, err: 'pin'}); }
+
+    if (b.a === 'who') {
+      if (role !== 'gabbai') log_(role, 'כניסה', '');
+      return out_({ok: true, role: role});
+    }
+
+    if (FIN_ACTS_.indexOf(b.a) >= 0) {
+      if (role !== 'treasurer' && role !== 'chair') return out_({ok: false, err: 'pin'});
+      if (b.a !== 'fin' && role !== 'treasurer') return out_({ok: false, err: 'role'});
+      const r = finAct_(b);
+      if (r && r.err) return out_({ok: false, err: r.err});
+      const o = fin_(role);
+      if (r && r.id) o.id = r.id;
+      return out_(o);
+    }
+
     // מכאן: פעולות גבאי בלבד
-    if (String(b.pin || '') !== String(P.getProperty('PIN'))) return out_({ok: false, err: 'pin'});
+    if (role !== 'gabbai') return out_({ok: false, err: 'pin'});
 
     if (b.a === 'check') return out_(snapshot_());
     if (b.a === 'cfg') {
@@ -127,6 +161,17 @@ function doPost(e) {
       const title = clip_(b.title, 80), body = clip_(b.body, 800);
       sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']).appendRow(['a' + Date.now(), title, body, Date.now()]);
       if (b.push) { try { push_({all: true}, title, body || 'הודעה חדשה מהגבאים'); } catch (err) { console.error(err); } }
+    }
+    if (b.a === 'duty') {
+      const m = String(b.m || ''), a = b.as || {};
+      if (!/^\d{4}-\d\d$/.test(m)) return out_({ok: false, err: 'bad'});
+      const s = dutySheet_(), rows = s.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) if (dstr_(rows[i][0]).slice(0, 7) === m) s.deleteRow(i + 1);
+      Object.keys(a).slice(0, 10).forEach(r => {
+        const p = clip_(String((a[r] || {}).p || '').trim(), 40), bk = clip_(String((a[r] || {}).b || '').trim(), 40);
+        if (p || bk) s.appendRow([txt_(m), clip_(r, 20), p, bk]);
+      });
+      CacheService.getScriptCache().remove('duty');
     }
     if (b.a === 'delann') {
       const s = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']);
@@ -145,6 +190,161 @@ function cleanup_(s) {
   const limit = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), TZ, 'yyyy-MM-dd');
   const rows = s.getDataRange().getValues();
   for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][0]).slice(0, 10) < limit) s.deleteRow(i + 1);
+}
+
+/* ===================== תורנויות שבת ===================== */
+// גיליון "תורנויות": חודש (YYYY-MM) | תפקיד (prep / kitchen / s3 / mev) | תורן | גיבוי
+// גיליון "משימות תורנות": תפקיד | מתי | משימה  – מה עושים בפועל, מוצג כרשימת סימון
+function dutySheet_() { return sheet_('תורנויות', ['חודש', 'תפקיד', 'תורן', 'גיבוי']); }
+function taskSheet_() { return sheet_('משימות תורנות', ['תפקיד', 'מתי', 'משימה']); }
+function duty_() {
+  const c = CacheService.getScriptCache(), hit = c.get('duty');
+  if (hit) return JSON.parse(hit);
+  const from = Utilities.formatDate(new Date(Date.now() - 40 * 864e5), TZ, 'yyyy-MM');
+  const rows = dutySheet_().getDataRange().getValues().slice(1).filter(r => r[0] && r[1])
+    .map(r => ({m: dstr_(r[0]).slice(0, 7), r: String(r[1]).trim(), p: String(r[2] || ''), b: String(r[3] || '')})).filter(r => r.m >= from);
+  const tasks = taskSheet_().getDataRange().getValues().slice(1).filter(r => r[0] && r[2])
+    .map(r => ({r: String(r[0]).trim(), w: String(r[1] || ''), t: String(r[2])}));
+  const o = {rows: rows, tasks: tasks};
+  try { c.put('duty', JSON.stringify(o), 600); } catch (e) {}
+  return o;
+}
+
+/* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
+// קודים ב-Script Properties (דוד מזין בעצמו, לפחות 6 ספרות, שונים זה מזה ומקוד הגבאי):
+//   TPIN – גזבר: רושם התחייבויות, תשלומים, קבלות ומתפללים.  CPIN – יו״ר: צפייה בהכל ודוחות, בלי עריכה.
+// כלל: לא מוחקים תנועות. טעות מתקנים ב"ביטול" – תנועה הפוכה עם סיבה. כל פעולה נרשמת ביומן.
+const MEM_H_ = ['id', 'שם', 'טלפון', 'קישור אישי', 'הערה', 'נוצר'];
+const TX_H_ = ['id', 'תאריך', 'מתפלל id', 'שם', 'סוג', 'קטגוריה', 'פירוט', 'חובה', 'זכות', 'אמצעי', 'קבלה', 'מבטל את', 'נרשם ע״י', 'זמן רישום'];
+const LOG_H_ = ['זמן', 'תפקיד', 'פעולה', 'פרטים'];
+const KIND_ = {pledge: 'התחייבות', pay: 'תשלום', open: 'יתרת פתיחה', void: 'ביטול'};
+const KIND_REV_ = {'התחייבות': 'pledge', 'תשלום': 'pay', 'יתרת פתיחה': 'open', 'ביטול': 'void'};
+const ROLE_HE_ = {treasurer: 'גזבר', chair: 'יו״ר', gabbai: 'גבאי'};
+const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'void', 'rcpt', 'retok'];
+
+function memSheet_() { return sheet_('מתפללים', MEM_H_); }
+function txSheet_() { return sheet_('תנועות', TX_H_); }
+function logSheet_() { return sheet_('יומן', LOG_H_); }
+/** ערך שיישמר כטקסט בגיליון (שלא יהפוך לתאריך / יאבד אפס מוביל) */
+function txt_(v) { const s = String(v == null ? '' : v); return s ? "'" + s : ''; }
+function dstr_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || ''); }
+function ms_(v) { return v instanceof Date ? v.getTime() : +v || 0; }
+function uid_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function newTok_() { return Utilities.getUuid().replace(/-/g, ''); }
+
+function role_(pin) {
+  pin = String(pin || '');
+  if (!pin) return null;
+  const t = String(P.getProperty('TPIN') || ''), c = String(P.getProperty('CPIN') || '');
+  if (t.length >= 6 && pin === t) return 'treasurer';
+  if (c.length >= 6 && pin === c) return 'chair';
+  if (pin === String(P.getProperty('PIN'))) return 'gabbai';
+  return null;
+}
+/** אחרי 30 קודים שגויים – נעילה לרבע שעה */
+function locked_() { return +(CacheService.getScriptCache().get('fails') || 0) >= 30; }
+function fail_() { const c = CacheService.getScriptCache(); c.put('fails', String(+(c.get('fails') || 0) + 1), 900); }
+function log_(role, act, det) { logSheet_().appendRow([new Date(), ROLE_HE_[role] || role, act, clip_(det, 300)]); }
+
+function members_() {
+  return memSheet_().getDataRange().getValues().slice(1).filter(r => r[0])
+    .map(r => ({id: String(r[0]), name: String(r[1]), phone: String(r[2]), tok: String(r[3]), note: String(r[4])}));
+}
+function txs_() {
+  return txSheet_().getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
+    id: String(r[0]), date: dstr_(r[1]), m: String(r[2]), k: KIND_REV_[String(r[4])] || 'pledge', cat: String(r[5]),
+    desc: String(r[6]), dr: +r[7] || 0, cr: +r[8] || 0, meth: String(r[9]), rcpt: String(r[10]), ref: String(r[11]), at: ms_(r[13])
+  }));
+}
+function fin_(role) {
+  const mem = members_().map(m => role === 'treasurer' ? m : {id: m.id, name: m.name, phone: m.phone, note: m.note});
+  const log = logSheet_().getDataRange().getValues().slice(1).slice(-300).reverse()
+    .map(r => ({at: ms_(r[0]), who: String(r[1]), act: String(r[2]), det: String(r[3])}));
+  return {ok: true, role: role, members: mem, tx: txs_(), log: log};
+}
+function card_(tok) {
+  if (!/^[a-f0-9]{32}$/.test(tok)) return {ok: false, err: 'card'};
+  const m = members_().filter(x => x.tok === tok)[0];
+  if (!m) return {ok: false, err: 'card'};
+  const tx = txs_().filter(t => t.m === m.id)
+    .map(t => ({id: t.id, date: t.date, k: t.k, cat: t.cat, desc: t.desc, dr: t.dr, cr: t.cr, meth: t.meth, rcpt: t.rcpt, ref: t.ref, at: t.at}));
+  return {ok: true, name: m.name, tx: tx};
+}
+function rowOf_(s, id) {
+  const rows = s.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(id)) return {i: i + 1, r: rows[i]};
+  return null;
+}
+
+/** פעולות גזבר. מחזיר {err} או {id} */
+function finAct_(b) {
+  if (b.a === 'fin') return null;
+  if (b.a === 'mem') {
+    const name = clip_(String(b.name || '').trim(), 40), phone = clip_(String(b.phone || '').replace(/[^\d+]/g, ''), 15), note = clip_(b.note, 100);
+    if (!name) return {err: 'bad'};
+    const s = memSheet_();
+    const dup = members_().filter(m => m.name.trim() === name && m.id !== String(b.id || ''))[0];
+    if (dup) return {err: 'dup'};
+    if (b.id) {
+      const f = rowOf_(s, b.id);
+      if (!f) return {err: 'bad'};
+      s.getRange(f.i, 2, 1, 2).setValues([[name, txt_(phone)]]);
+      s.getRange(f.i, 5).setValue(note);
+      log_('treasurer', 'עדכון מתפלל', String(f.r[1]) + (String(f.r[1]) !== name ? ' → ' + name : '') + (phone ? ' · ' + phone : ''));
+      return {id: String(b.id)};
+    }
+    const id = 'm' + uid_();
+    s.appendRow([id, name, txt_(phone), txt_(newTok_()), note, new Date()]);
+    log_('treasurer', 'מתפלל חדש', name);
+    return {id: id};
+  }
+  if (b.a === 'delmem') {
+    // מוחקים רק מתפלל שאין לו אף תנועה (למשל: איש קשר שיובא ואינו מתפלל)
+    if (txs_().some(t => t.m === String(b.id || ''))) return {err: 'used'};
+    const s = memSheet_(), f = rowOf_(s, b.id);
+    if (!f) return {err: 'bad'};
+    s.deleteRow(f.i);
+    log_('treasurer', 'הסרת מתפלל', String(f.r[1]));
+    return {id: ''};
+  }
+  if (b.a === 'retok') {
+    const s = memSheet_(), f = rowOf_(s, b.id);
+    if (!f) return {err: 'bad'};
+    s.getRange(f.i, 4).setValue(txt_(newTok_()));
+    log_('treasurer', 'קישור אישי חדש', String(f.r[1]) + ' (הקישור הקודם בוטל)');
+    return {id: String(b.id)};
+  }
+  if (b.a === 'tx') {
+    const k = String(b.k || ''), amt = Math.round(+b.amt * 100) / 100, date = String(b.date || '');
+    const m = members_().filter(x => x.id === String(b.m || ''))[0];
+    if (!m || ['pledge', 'pay', 'open'].indexOf(k) < 0 || !(amt > 0 && amt <= 1e6) || !/^\d{4}-\d\d-\d\d$/.test(date)) return {err: 'bad'};
+    const dr = (k === 'pledge' || (k === 'open' && b.side !== 'credit')) ? amt : 0, cr = dr ? 0 : amt;
+    const id = 't' + uid_(), cat = k === 'pledge' ? clip_(b.cat, 20) : '', desc = clip_(String(b.desc || '').trim(), 80);
+    txSheet_().appendRow([id, txt_(date), m.id, m.name, KIND_[k], cat, desc, dr, cr, k === 'pay' ? clip_(b.meth, 20) : '',
+      k === 'pay' ? txt_(clip_(String(b.rcpt || '').trim(), 20)) : '', '', 'גזבר', new Date()]);
+    log_('treasurer', 'רישום ' + KIND_[k] + (k === 'open' ? (dr ? ' (חוב)' : ' (זכות)') : ''),
+      m.name + ' · ' + amt + ' ₪ · ' + date + (cat ? ' · ' + cat : '') + (desc ? ' · ' + desc : ''));
+    return {id: id};
+  }
+  if (b.a === 'void') {
+    const reason = clip_(String(b.reason || '').trim(), 80), all = txs_(), t = all.filter(x => x.id === String(b.id || ''))[0];
+    if (!t || t.k === 'void' || !reason || all.some(x => x.ref === t.id)) return {err: 'bad'};
+    const m = members_().filter(x => x.id === t.m)[0], name = m ? m.name : '';
+    const id = 't' + uid_();
+    // התנועה ההפוכה מקבלת את תאריך המקור, כדי שהדוחות לפי תקופה יישארו מאוזנים
+    txSheet_().appendRow([id, txt_(t.date), t.m, name, KIND_.void, t.cat, 'ביטול: ' + reason, t.cr, t.dr, '', '', t.id, 'גזבר', new Date()]);
+    log_('treasurer', 'ביטול ' + (KIND_[t.k] || ''), name + ' · ' + (t.dr || t.cr) + ' ₪ · ' + t.date + ' · סיבה: ' + reason);
+    return {id: id};
+  }
+  if (b.a === 'rcpt') {
+    const no = clip_(String(b.no || '').trim(), 20), s = txSheet_(), f = rowOf_(s, b.id);
+    if (!f || String(f.r[4]) !== KIND_.pay) return {err: 'bad'};
+    const old = String(f.r[10] || '');
+    s.getRange(f.i, 11).setValue(txt_(no));
+    log_('treasurer', 'קבלה', String(f.r[3]) + ' · ' + (+f.r[8] || 0) + ' ₪ · ' + (old ? old + ' → ' : '') + (no || '(נמחק)'));
+    return {id: String(b.id)};
+  }
+  return {err: 'bad'};
 }
 
 /* ===================== התראות ===================== */
