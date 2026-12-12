@@ -7,7 +7,7 @@
 - אפליקציה חיה: https://davidkatz0406.github.io/mishkan-shalom/
 - מאגר: https://github.com/DavidKatz0406/mishkan-shalom (ציבורי, ענף main, GitHub Pages מהשורש)
 - שרת (Apps Script Web App): https://script.google.com/macros/s/AKfycbzWfrqZTjPD0yoKtHPXVNeJHwiQFFJcv1saUoKslNdPiH3oeYtKZXsUHywrgacm75YWPA/exec
-- פרויקט Apps Script: הקישור נמצא ב-`CLAUDE.local.md`. שם הפרויקט עדיין "פרויקט ללא שם".
+- פרויקט Apps Script: הקישור נמצא ב-`CLAUDE.local.md`. שם הפרויקט: "משכן שלום" (שונה ב-12.12.2026).
 - גיליון הנתונים "משכן שלום - נתונים" וחשבון הגוגל שמחזיק אותו: בקובץ `CLAUDE.local.md` שלא נכנס למאגר, כי המאגר ציבורי.
 
 ## ארכיטקטורה
@@ -59,7 +59,7 @@
 - [ ] דוד/רונן: להזין את זמני התפילות האמיתיים.
 - [ ] לשלוח את ההודעה למתפללים ואת ההנחיות לרונן (קוד הגבאי בנפרד).
 - [x] חשבון OneSignal נמחק (9.12.2026).
-- [ ] לשנות את שם פרויקט ה-Apps Script.
+- [x] שם פרויקט ה-Apps Script שונה ל"משכן שלום" (12.12.2026).
 
 ## כללים
 - אין בפרויקט מידע עסקי של ט.ש. מי רון. הוא נפרד לגמרי מאפליקציות הרכש והבקרה.
