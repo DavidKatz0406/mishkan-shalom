@@ -428,7 +428,7 @@ function renderHome(){
  const yt=nextYT(t);let ytH='';
  if(yt){const ze=zm(yt.erev),zx=zm(yt.end),late=yomTov(yt.erev);ytH=`<div class="card hl" style="margin-bottom:12px"><h2 style="margin:0">${esc(yt.name)}</h2><div class="shab"><div>הדלקת נרות${late?' (אחרי צאה״כ)':''}<b>${hm(late?ze.tzeit:ze.candle)}</b></div><div>צאת החג<b>${hm(zx.tzeit)}</b></div></div></div>`}
  $('shabWrap').innerHTML=ytH+`<div class="card hl"><h2 style="margin:0">שבת${par?' '+esc(par):''}</h2><div class="shab"><div>הדלקת נרות<b>${hm(zf.candle)}</b></div><div>יציאת השבת<b>${hm(zs.tzeit)}</b></div></div></div>`;
- const cw=$('cardWrap');cw.hidden=!cardTok;if(cardTok){const b=C?C.tx.reduce((s,t)=>s+t.cr-t.dr,0):0;cw.innerHTML=`<button class="card mrow" id="myCard"><div><b>הכרטיס שלי</b><div class="note">תרומות, תשלומים וקבלות</div></div><span class="${balCls(b)}">${C?balTxt(b):'…'}</span></button>`}
+ const cw=$('cardWrap');cw.hidden=false;if(!cardTok)cw.innerHTML='<button class="glink" id="linkCard">יש לך קישור לכרטיס התרומות? חיבור לאפליקציה</button>';else{const b=C?C.tx.reduce((s,t)=>s+t.cr-t.dr,0):0;cw.innerHTML=`<button class="card mrow" id="myCard"><div><b>הכרטיס שלי</b><div class="note">תרומות, תשלומים וקבלות</div></div><span class="${balCls(b)}">${C?balTxt(b):'…'}</span></button>`}
  renderDuty();
  const an=S.ann[0];$('lastAnn').innerHTML=an?`<h2>הודעה אחרונה</h2><div class="card hl"><h3 style="font-size:20px">${esc(an.title)}${+an.at>seen()?'<span class="new">חדש</span>':''}</h3>${an.body?`<p style="margin:6px 0 0;white-space:pre-wrap">${esc(an.body)}</p>`:''}</div>`:'';
 }
@@ -596,6 +596,8 @@ document.addEventListener('click',e=>{
  if(b.id==='repPrint')return window.print();
  if(b.id==='repCsv')return repCsv();
  if(b.id==='myCard')return tab('card');
+ if(b.id==='linkCard')return linkSheet();
+ if(b.id==='copyCard'){const u=cardLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('הקישור הועתק ✓ עכשיו פתח את האפליקציה')).catch(()=>prompt('העתק את הקישור:',u));return}
  if(b.id==='pushOn')return enablePush(b);
  if(b.id==='pushOff')return disablePush(b);
  if(b.id==='toFin')return tab('fin');
@@ -897,12 +899,24 @@ async function loadCard(){
  catch(e){if(e.message==='card'){cardTok='';C=null;LS.set('mk_card','');LS.set('mk_cardc',null);toast('הקישור האישי כבר לא בתוקף')}else toast('אין חיבור. מוצג מידע אחרון.')}
  renderCard();renderHome();
 }
+/* באייפון האפליקציה שבמסך הבית לא רואה את מה שנפתח בספארי – לכן אפשר להדביק את הקישור */
+function linkSheet(){
+ sheet(`<h3>חיבור כרטיס התרומות</h3><p class="note" style="margin:-8px 0 12px">בוואטסאפ: לחיצה ארוכה על הקישור שקיבלת מהגזבר ← העתקה. ואז להדביק כאן.</p>
+  <form class="form" id="linkF"><input type="text" id="linkI" placeholder="הדבק כאן את הקישור" autocomplete="off" dir="ltr" required>
+  ${navigator.clipboard&&navigator.clipboard.readText?'<button type="button" id="pasteL">הדבקה מהלוח</button>':''}<button class="pri" type="submit">חיבור</button></form><div class="msg" id="linkMsg"></div>
+  <div class="r"><button type="button" data-close>סגירה</button></div>`);
+ const go=v=>{const m=String(v||'').match(/[a-f0-9]{32}/);if(!m){$('linkMsg').textContent='זה לא נראה כמו קישור כרטיס. נסה שוב.';return}
+  if(m[0]!==cardTok)C=null;cardTok=m[0];LS.set('mk_card',cardTok);closeSheet();renderAll();tab('card');loadCard()};
+ $('linkF').onsubmit=e=>{e.preventDefault();go($('linkI').value)};
+ const pb=$('pasteL');if(pb)pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();$('linkI').value=t;go(t)}catch(e){$('linkMsg').textContent='לא הצלחתי לקרוא מהלוח. הדבק ידנית בשדה.'}};
+}
+const cardLink=()=>location.origin+location.pathname+'#c='+cardTok;
 function renderCard(){
- if(!C){$('cardBody').innerHTML=`<h2>הכרטיס שלי</h2><p class="empty">${cardTok?'טוען…':'הכרטיס נפתח מהקישור האישי שהגזבר שולח בוואטסאפ.'}</p>`;return}
+ if(!C){$('cardBody').innerHTML=`<h2>הכרטיס שלי</h2><p class="empty">${cardTok?'טוען…':'הכרטיס נפתח מהקישור האישי שהגזבר שולח בוואטסאפ.'}</p>${cardTok?'':'<button class="pri" id="linkCard">חיבור עם קישור שקיבלתי</button>'}`;return}
  const b=C.tx.reduce((s,t)=>s+t.cr-t.dr,0),miss=C.tx.filter(t=>t.k==='pay'&&!t.rcpt&&!voidMap(C.tx)[t.id]).length;
  $('cardBody').innerHTML=`<h2>הכרטיס שלי · ${esc(C.name)}</h2><div class="card"><div class="note">יתרה</div><div class="cbal ${balCls(b)}">${balTxt(b)}</div><p class="note" style="margin:6px 0 0">הגזבר מעדכן אחרי כל שבת. נטען ${dtm(C.at)}.</p></div>
  <h3 style="margin:20px 0 8px">תנועות</h3><div class="card">${ledger(C.tx,false)}</div>
- ${miss?`<p class="note">${miss===1?'יש תשלום אחד שהקבלה עליו':'יש '+miss+' תשלומים שהקבלה עליהם'} עדיין בטיפול הגזבר.</p>`:''}<p class="note">שאלה או טעות בכרטיס? פנה לגזבר בית הכנסת.</p>`;
+ ${miss?`<p class="note">${miss===1?'יש תשלום אחד שהקבלה עליו':'יש '+miss+' תשלומים שהקבלה עליהם'} עדיין בטיפול הגזבר.</p>`:''}<p class="note">שאלה או טעות בכרטיס? פנה לגזבר בית הכנסת.</p>${isIOS&&!standalone?`<div class="card hl" style="margin-top:16px"><b>יש לך את האפליקציה במסך הבית?</b><p class="note" style="margin:6px 0 10px">באייפון היא לא רואה את מה שנפתח כאן בספארי. מעתיקים את הקישור, פותחים את האפליקציה, ובמסך הבית לוחצים "חיבור לאפליקציה" ומדביקים.</p><button class="pri" id="copyCard">העתקת הקישור</button></div>`:''}`;
 }
 
 /* ===== הפעלה ===== */
