@@ -194,6 +194,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
     <button class="pri" type="submit">פרסום</button>
   </form>
   <div class="msg" id="annMsg"></div>
+  <button class="glink" id="toFin" hidden>מעבר לתרומות (מנהל על)</button>
   <button class="glink" id="logout">יציאה מעמדת הגבאי</button>
 </div></section>
 
@@ -468,7 +469,7 @@ function renderNews(){
  $('anns').innerHTML=S.ann.length?S.ann.map(d=>`<article class="card an hl"><h3>${esc(d.title)}${+d.at>seenAtOpen?'<span class="new">חדש</span>':''}</h3>${d.body?`<p>${esc(d.body)}</p>`:''}<div class="meta"><span>${d.at?esc(new Date(+d.at).toLocaleDateString('he-IL',{timeZone:TZ,day:'numeric',month:'long'})):''}</span>${pin?`<button data-del="${esc(d.id)}">מחיקה</button>`:''}</div></article>`).join(''):'<p class="empty">אין הודעות כרגע.</p>';
 }
 function renderDesk(){
- if(!pin)return;renderDutyEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
+ if(!pin)return;$('toFin').hidden=!isA();renderDutyEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
  $('parasha').value=(S.cfg&&S.cfg.parasha)||'';$('candle').value=S.cfg&&S.cfg.candle!=null?S.cfg.candle:20;
  $('edList').innerHTML=draft.map((p,i)=>`<div class="card ed" data-i="${i}">
   <div class="r"><input type="text" data-f="name" value="${esc(p.name)}" aria-label="שם התפילה"><button data-rm="${i}" aria-label="מחיקה">✕</button></div>
@@ -498,20 +499,20 @@ function demoFin(b){
   d={members:m,log:[],tx:[T('m0','2026-07-11','open',110,{debt:1}),T('m0','2026-07-11','pledge',180,{cat:'עלייה'}),T('m0','2026-08-01','pledge',180,{cat:'עלייה'}),
    T('m0','2026-09-10','pay',500,{meth:'מזומן',rcpt:'1041'}),T('m0','2026-10-10','pledge',360,{cat:'מי שברך'}),T('m0','2026-10-12','pay',300,{meth:'העברה'}),T('m0','2026-12-12','pledge',180,{cat:'עלייה'}),
    T('m1','2026-11-14','pledge',1800,{cat:'נדר'}),T('m1','2026-11-15','pay',2000,{meth:'העברה',rcpt:'1050'}),T('m2','2026-12-05','pledge',52,{cat:'עלייה'}),T('m3','2026-12-12','pledge',100,{cat:'תרומה'})]}}
- const role=b.pin==='222222'?'chair':'treasurer',lg=(a,t)=>d.log.unshift({at:Date.now(),who:role==='chair'?'יו״ר':'גזבר',act:a,det:t}),mem=id=>d.members.find(x=>x.id===id);let id='';
+ const role=b.pin==='222222'?'chair':b.pin==='333333'?'admin':'treasurer',lg=(a,t)=>d.log.unshift({at:Date.now(),who:{chair:'יו״ר',admin:'מנהל על'}[role]||'גזבר',act:a,det:t}),mem=id=>d.members.find(x=>x.id===id);let id='';
  if(b.a==='card'){const m=d.members.find(x=>x.tok===b.tok);if(!m)throw new Error('card');return{ok:true,name:m.name,tx:d.tx.filter(t=>t.m===m.id)}}
- if(b.a!=='fin'&&role!=='treasurer')throw new Error('role');
+ if(b.a!=='fin'&&role==='chair')throw new Error('role');
  if(b.a==='mem'){if(d.members.some(m=>m.name===b.name&&m.id!==b.id))throw new Error('dup');if(b.id){Object.assign(mem(b.id),{name:b.name,phone:b.phone,note:b.note});id=b.id}else{id='m'+uid();d.members.push({id,name:b.name,phone:b.phone,note:b.note,tok:tok()})}lg(b.id?'עדכון מתפלל':'מתפלל חדש',b.name)}
  if(b.a==='delmem'){if(d.tx.some(t=>t.m===b.id))throw new Error('used');lg('הסרת מתפלל',mem(b.id).name);d.members=d.members.filter(m=>m.id!==b.id)}
  if(b.a==='retok'){mem(b.id).tok=tok();lg('קישור אישי חדש',mem(b.id).name)}
  if(b.a==='tx'){const dr=b.k==='pledge'||(b.k==='open'&&b.side!=='credit')?b.amt:0;id='t'+uid();d.tx.push({id,date:b.date,m:b.m,k:b.k,dr,cr:dr?0:b.amt,cat:b.cat||'',desc:b.desc||'',meth:b.meth||'',rcpt:b.rcpt||'',ref:'',at:Date.now()});lg('רישום '+KN[b.k],mem(b.m).name+' · '+b.amt+' ₪')}
  if(b.a==='void'){const t=d.tx.find(x=>x.id===b.id);if(!t||t.k==='void'||d.tx.some(x=>x.ref===t.id))throw new Error('bad');id='t'+uid();d.tx.push({...t,id,k:'void',dr:t.cr,cr:t.dr,desc:'ביטול: '+b.reason,rcpt:'',ref:t.id,at:Date.now()});lg('ביטול '+KN[t.k],mem(t.m).name+' · סיבה: '+b.reason)}
  if(b.a==='rcpt'){const t=d.tx.find(x=>x.id===b.id);t.rcpt=b.no;lg('קבלה',mem(t.m).name+' · '+b.no)}
- LS.set('mk_demo_fin',d);return{ok:true,role,id,tx:d.tx,log:d.log,members:role==='treasurer'?d.members:d.members.map(({tok,...m})=>m)};
+ LS.set('mk_demo_fin',d);return{ok:true,role,id,tx:d.tx,log:d.log,members:role!=='chair'?d.members:d.members.map(({tok,...m})=>m)};
 }
 async function api(body){
  if(demo&&body&&['card','who','fin','mem','delmem','tx','void','rcpt','retok'].includes(body.a)){
-  if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':'gabbai'};
+  if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':body.pin==='333333'?'admin':'gabbai'};
   return demoFin(JSON.parse(JSON.stringify(body)));
  }
  if(demo){const d=demoLoad();
@@ -570,14 +571,16 @@ document.addEventListener('click',e=>{
   sheet(`<h3>כניסת בעלי תפקיד</h3><p class="note">גבאי, גזבר או יו״ר העמותה – כל אחד עם הקוד שלו.</p><form id="pinF"><input id="pinI" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`);
   $('pinF').onsubmit=async ev=>{ev.preventDefault();const v=$('pinI').value.trim();
    try{const j=await api({a:'who',pin:v}),role=j.role||'gabbai';closeSheet();
-    if(role==='gabbai'){pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}renderNews();tab('desk')}
-    else{fin={pin:v,role};try{sessionStorage.setItem('mk_fin',JSON.stringify(fin))}catch(x){}fsub=role==='treasurer'?'entry':'mem';tab('fin')}
+    if(role==='gabbai'||role==='admin'){pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}renderNews()}
+    if(role==='gabbai')tab('desk')
+    else{fin={pin:v,role};try{sessionStorage.setItem('mk_fin',JSON.stringify(fin))}catch(x){}fsub=role==='chair'?'mem':'entry';tab('fin')}
    }catch(x){$('pinM').textContent=x.message==='locked'?'יותר מדי ניסיונות. נסה שוב בעוד רבע שעה':'קוד שגוי'}};
   return;
  }
  if(d.duty)return dutySheet(d.duty);
  if(b.id==='saveDuty')return saveDuty(b);
  if(d.dm){if(!confirm('להסיר את המתפלל מהרשימה?'))return;return fapi({a:'delmem',id:d.dm}).then(()=>{closeSheet();toast('הוסר ✓');renderFin()}).catch(()=>{})}
+ if(d.fs==='desk')return tab('desk');
  if(d.fs){fsub=d.fs;return renderFin()}
  if(d.tk){saveE();E.k=d.tk;return renderFin()}
  if(d.amt){$('txA').value=d.amt;return}
@@ -595,7 +598,8 @@ document.addEventListener('click',e=>{
  if(b.id==='myCard')return tab('card');
  if(b.id==='pushOn')return enablePush(b);
  if(b.id==='pushOff')return disablePush(b);
- if(b.id==='logout'){pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews();return tab('news')}
+ if(b.id==='toFin')return tab('fin');
+ if(b.id==='logout'){if(isA()){fin=null;try{sessionStorage.removeItem('mk_fin')}catch(x){}}pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews();return tab('news')}
  if(b.id==='saveCfg'){const c=+$('candle').value;const cfg={...(S.cfg||{}),prayers:draft,parasha:$('parasha').value.trim(),candle:isFinite(c)?c:20};b.disabled=true;$('cfgMsg').textContent='שומר…';
    api({a:'cfg',cfg,pin}).then(j=>{apply(j);draft=null;renderDesk();$('cfgMsg').textContent='נשמר ✓'}).catch(()=>$('cfgMsg').textContent='השמירה נכשלה').finally(()=>b.disabled=false)}
 });
@@ -723,7 +727,7 @@ function lastSat(){const t=today();return key(addD(t,-((wday(t)+1)%7)))}
 let fin=null,F={members:[],tx:[],log:[]},fsub='entry',recent=[],repP='',fbusy=false;
 try{fin=JSON.parse(sessionStorage.getItem('mk_fin')||'null')}catch(e){}
 let E={k:'pledge',m:'',date:lastSat(),cat:'עלייה',desc:'',meth:'מזומן'};
-const isT=()=>fin&&fin.role==='treasurer';
+const isT=()=>fin&&(fin.role==='treasurer'||fin.role==='admin'),isA=()=>fin&&fin.role==='admin';
 const balOf=(mid,rows=F.tx)=>rows.reduce((s,t)=>t.m===mid?s+t.cr-t.dr:s,0);
 const memName=id=>(F.members.find(m=>m.id===id)||{}).name||'';
 
@@ -743,13 +747,14 @@ async function fapi(body){
  catch(e){if(e.message==='pin'||e.message==='role'){finLogout();toast('הקוד כבר לא בתוקף. היכנס מחדש')}else if(e.message==='dup')toast('כבר יש מתפלל בשם הזה');else if(e.message==='used')toast('יש לו רישומים – אי אפשר להסיר');else toast(e.message==='locked'?'נעול לרבע שעה':'הפעולה נכשלה. בדוק חיבור');throw e}
  finally{fbusy=false}
 }
-function finLogout(){fin=null;F={members:[],tx:[],log:[]};recent=[];try{sessionStorage.removeItem('mk_fin')}catch(x){}if(cur==='fin')tab('news')}
+function finLogout(){if(isA()){pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews()}fin=null;F={members:[],tx:[],log:[]};recent=[];try{sessionStorage.removeItem('mk_fin')}catch(x){}if(cur==='fin')tab('news')}
 function finLoad(){if(fin&&!fbusy)fapi({a:'fin'}).then(renderFin).catch(()=>{})}
 
 function renderFin(){
  if(!fin)return;const T=isT(),subs=T?[['entry','רישום'],['mem','מתפללים'],['rep','דוח שנתי'],['log','יומן']]:[['mem','מתפללים'],['rep','דוח שנתי'],['log','יומן']];
- if(!subs.some(s=>s[0]===fsub))fsub=subs[0][0];
- $('finTitle').textContent=T?'עמדת הגזבר':'תרומות · יו״ר';
+ if(isA())subs.push(['desk','עמדת הגבאי']);
+ if(!subs.some(s=>s[0]===fsub)||fsub==='desk')fsub=subs[0][0];
+ $('finTitle').textContent=isA()?'מנהל על · תרומות':T?'עמדת הגזבר':'תרומות · יו״ר';
  $('finNav').innerHTML=subs.map(([k,l])=>`<button data-fs="${k}" aria-pressed="${fsub===k}">${l}</button>`).join('');
  $('finBody').innerHTML=fsub==='entry'?entryHTML():fsub==='mem'?memHTML():fsub==='rep'?repHTML():logHTML();
  if(fsub==='mem')memList();if(fsub==='entry')entryBal();
