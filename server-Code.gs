@@ -75,7 +75,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kib_()};
 }
 
 function doGet(e) {
@@ -176,6 +176,23 @@ function doPost(e) {
       });
       CacheService.getScriptCache().remove('duty');
     }
+    if (b.a === 'kib') {
+      const d = String(b.d || '');
+      if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out_({ok: false, err: 'bad'});
+      const rows = x => (Array.isArray(x) ? x : []).slice(0, 15)
+        .map(r => ({l: clip_(String((r || {}).l || '').trim(), 24), p: clip_(String((r || {}).p || '').trim(), 40)})).filter(r => r.l || r.p);
+      const v = {a: rows(b.al), h: rows(b.hz), n: clip_(String(b.n || '').trim(), 300), at: Date.now()};
+      const old = kib_(), lim = Utilities.formatDate(new Date(Date.now() - 2 * 864e5), TZ, 'yyyy-MM-dd'), o = {};
+      Object.keys(old).filter(k => k >= lim && k !== d).sort().slice(-4).forEach(k => { o[k] = old[k]; });
+      if (v.a.length || v.h.length || v.n) o[d] = v;
+      let js = JSON.stringify(o);
+      while (Utilities.newBlob(js).getBytes().length > 8500) { const ks = Object.keys(o).filter(k => k !== d).sort(); if (!ks.length) break; delete o[ks[0]]; js = JSON.stringify(o); }
+      P.setProperty('KIB', js);
+      const named = v.a.concat(v.h).filter(r => r.p);
+      if (b.push && named.length) {
+        try { push_({all: true}, clip_(b.pt, 80) || 'העולים לתורה והחזנים לשבת', named.map(r => r.l + ' – ' + r.p).join(' · ')); } catch (err) { console.error(err); }
+      }
+    }
     if (b.a === 'delann') {
       const s = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']);
       const rows = s.getDataRange().getValues();
@@ -212,6 +229,11 @@ function duty_() {
   try { c.put('duty', JSON.stringify(o), 600); } catch (e) {}
   return o;
 }
+
+/* ===================== עולים לתורה וחזנים ===================== */
+// מאפיין KIB: {'YYYY-MM-DD' (תאריך השבת): {a:[{l:'כהן',p:'שם'}], h:[{l:'שחרית',p:'שם'}], n:'הערה', at}}
+// הגבאי מפרסם ביום ראשון לשבת הקרובה (פעולה kib). נשמרות עד 5 שבתות, ישנות נמחקות.
+function kib_() { try { return JSON.parse(P.getProperty('KIB') || '{}') || {}; } catch (e) { return {}; } }
 
 /* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
 // קודים ב-Script Properties (דוד מזין בעצמו, לפחות 6 ספרות, שונים זה מזה ומקוד הגבאי):
