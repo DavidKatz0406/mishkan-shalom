@@ -75,7 +75,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kib_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_()};
 }
 
 function doGet(e) {
@@ -124,7 +124,31 @@ function doPost(e) {
     }
 
     // כרטיס תרומות אישי: נפתח רק עם הקישור האישי (32 תווים אקראיים)
-    if (b.a === 'card') return out_(card_(String(b.tok || '')));
+    if (b.a === 'card') {
+      const r = card_(String(b.tok || ''));
+      if (r.ok && b.dev) devAdd_(r.id, clip_(b.dev, 30));
+      return out_(r);
+    }
+
+    // שיבוץ לעלייה/חזנות: המתפלל מאשר או מודיע שלא יהיה. זיהוי לפי הקישור האישי (tok) או קוד השיבוץ (c)
+    if (b.a === 'kibme') {
+      const all = kib_(), d = String(b.d || ''), sec = b.s === 'h' ? 'h' : 'a', i = Math.floor(+b.i), w = all[d];
+      const row = w && w[sec] && w[sec][i];
+      if (!row || !row.p) return out_({ok: false, err: 'bad'});
+      let okId = !!(b.c && row.c && String(b.c) === row.c);
+      if (!okId && b.tok && row.m) { const r = card_(String(b.tok)); okId = r.ok && r.id === row.m; }
+      if (!okId) return out_({ok: false, err: 'kib'});
+      if (b.dev && row.m) devAdd_(row.m, clip_(b.dev, 30));
+      if (b.st === 'ok' || b.st === 'no') {
+        const was = row.st;
+        row.st = b.st; row.sa = Date.now();
+        P.setProperty('KIB', JSON.stringify(all));
+        if (b.st === 'no' && was !== 'no') {
+          try { push_({devices: gdev_()}, 'ביטול שיבוץ: ' + row.p, row.l + ' · שבת ' + d.slice(8) + '/' + d.slice(5, 7) + ' – לא יהיה. צריך להחליף'); } catch (err) { console.error(err); }
+        }
+      }
+      return out_(Object.assign(snapshot_(), {row: {d: d, s: sec, i: i, l: row.l, p: row.p, st: row.st || ''}}));
+    }
 
     // מכאן: בעלי תפקיד בלבד (גבאי / גזבר / יו״ר), עם הגנה מפני ניחוש קודים
     if (locked_()) return out_({ok: false, err: 'locked'});
@@ -133,6 +157,7 @@ function doPost(e) {
 
     if (b.a === 'who') {
       if (role !== 'gabbai') log_(role, 'כניסה', '');
+      if ((role === 'gabbai' || role === 'admin') && b.dev) gdevAdd_(clip_(b.dev, 30));
       return out_({ok: true, role: role});
     }
 
@@ -176,13 +201,25 @@ function doPost(e) {
       });
       CacheService.getScriptCache().remove('duty');
     }
+    if (b.a === 'kibx') return out_(Object.assign(snapshot_(), kibx_()));
     if (b.a === 'kib') {
       const d = String(b.d || '');
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out_({ok: false, err: 'bad'});
-      const rows = x => (Array.isArray(x) ? x : []).slice(0, 20)
-        .map(r => ({l: clip_(String((r || {}).l || '').trim(), 24), p: clip_(String((r || {}).p || '').trim(), 40)})).filter(r => r.l || r.p);
-      const v = {a: rows(b.al), h: rows(b.hz), n: clip_(String(b.n || '').trim(), 300), at: Date.now()};
-      const old = kib_(), lim = Utilities.formatDate(new Date(Date.now() - 2 * 864e5), TZ, 'yyyy-MM-dd'), o = {};
+      const old = kib_(), prev = old[d] || {a: [], h: []}, mids = {}, fresh = [];
+      members_().forEach(m => { mids[m.id] = 1; });
+      const rows = (x, sec) => (Array.isArray(x) ? x : []).slice(0, 15).map(r => {
+        r = r || {};
+        const o = {l: clip_(String(r.l || '').trim(), 24), p: clip_(String(r.p || '').trim(), 40)};
+        const m = String(r.m || ''); if (o.p && mids[m]) o.m = m;
+        if (o.p) {
+          const was = (prev[sec] || []).filter(q => q.p === o.p && (q.m || '') === (o.m || ''))[0];
+          if (was && was.c) { o.c = was.c; if (was.st) { o.st = was.st; o.sa = was.sa; } }
+          else { o.c = newTok_().slice(0, 10); fresh.push(o); }
+        }
+        return o;
+      }).filter(r => r.l || r.p);
+      const v = {a: rows(b.al, 'a'), h: rows(b.hz, 'h'), n: clip_(String(b.n || '').trim(), 300), at: Date.now()};
+      const lim = Utilities.formatDate(new Date(Date.now() - 2 * 864e5), TZ, 'yyyy-MM-dd'), o = {};
       Object.keys(old).filter(k => k >= lim && k !== d).sort().slice(-4).forEach(k => { o[k] = old[k]; });
       if (v.a.length || v.h.length || v.n) o[d] = v;
       let js = JSON.stringify(o);
@@ -190,8 +227,14 @@ function doPost(e) {
       P.setProperty('KIB', js);
       const named = v.a.concat(v.h).filter(r => r.p);
       if (b.push && named.length) {
-        try { push_({all: true}, clip_(b.pt, 80) || 'העולים לתורה והחזנים לשבת', named.map(r => r.l + ' – ' + r.p).join(' · ')); } catch (err) { console.error(err); }
+        const md = mdev_(), personal = fresh.filter(r => r.m && md[r.m] && md[r.m].length);
+        const ex = []; personal.forEach(r => md[r.m].forEach(x => ex.push(x)));
+        try { push_({all: true, except: ex}, clip_(b.pt, 80) || 'העולים לתורה והחזנים לשבת', named.map(r => r.l + ' – ' + r.p).join(' · ')); } catch (err) { console.error(err); }
+        personal.forEach(r => {
+          try { push_({devices: md[r.m]}, 'שובצת לשבת ' + d.slice(8) + '/' + d.slice(5, 7) + ': ' + r.l, 'לחץ כדי לאשר, או להודיע שלא תהיה. יש גם הקלטה ללימוד'); } catch (err) { console.error(err); }
+        });
       }
+      return out_(Object.assign(snapshot_(), kibx_()));
     }
     if (b.a === 'delann') {
       const s = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']);
@@ -231,9 +274,42 @@ function duty_() {
 }
 
 /* ===================== עולים לתורה וחזנים ===================== */
-// מאפיין KIB: {'YYYY-MM-DD' (תאריך השבת): {a:[{l:'כהן',p:'שם'}], h:[{l:'שחרית',p:'שם'}], n:'הערה', at}}
+// מאפיין KIB: {'YYYY-MM-DD' (תאריך השבת): {a:[{l:'כהן',p:'שם',m,c,st,sa}], h:[...], n:'הערה', at}}
+//   m – מזהה מתפלל, c – קוד שיבוץ לקישור אישי (לא נחשף לכולם), st – ok/no (אישור או "לא אהיה")
 // הגבאי מפרסם ביום ראשון לשבת הקרובה (פעולה kib). נשמרות עד 5 שבתות, ישנות נמחקות.
 function kib_() { try { return JSON.parse(P.getProperty('KIB') || '{}') || {}; } catch (e) { return {}; } }
+/** לכולם: בלי קודי השיבוץ */
+function kibPub_() {
+  const o = kib_();
+  Object.keys(o).forEach(d => ['a', 'h'].forEach(sec => (o[d][sec] || []).forEach(r => { delete r.c; delete r.sa; })));
+  return o;
+}
+/** לגבאי: עם הקודים (לקישור אישי בוואטסאפ) ורשימת המתפללים לבחירה */
+function kibx_() {
+  return {kibFull: kib_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone}))};
+}
+// מכשירים: מתפלל ← מכשירים (נרשם כשנפתח כרטיס/שיבוץ), וגבאים (נרשם בכניסה) – להתראות אישיות
+function mdev_() { try { return JSON.parse(P.getProperty('MDEV') || '{}') || {}; } catch (e) { return {}; } }
+function devAdd_(mid, dev) {
+  if (!mid || !dev) return;
+  const o = mdev_(), l = (o[mid] || []).filter(x => x !== dev);
+  l.unshift(dev); o[mid] = l.slice(0, 3);
+  P.setProperty('MDEV', JSON.stringify(o));
+}
+function gdev_() { try { return JSON.parse(P.getProperty('GDEV') || '[]') || []; } catch (e) { return []; } }
+function gdevAdd_(dev) { const l = gdev_().filter(x => x !== dev); l.unshift(dev); P.setProperty('GDEV', JSON.stringify(l.slice(0, 10))); }
+/** חמישי בערב: תזכורת למי ששובץ ועוד לא אישר, וסיכום לגבאים */
+function kibRemind_(now) {
+  const t = ymd_(now), a = parse_(t);
+  if (wday_(a) !== 4 || hm_(now) < '18:00' || P.getProperty('KR|' + t)) return;
+  P.setProperty('KR|' + t, '1');
+  const sat = ymd_(now + 2 * 864e5), w = kib_()[sat];
+  if (!w) return;
+  const md = mdev_(), wait = (w.a || []).concat(w.h || []).filter(r => r.p && !r.st);
+  wait.forEach(r => { if (r.m && md[r.m]) push_({devices: md[r.m]}, 'תזכורת: ' + r.l + ' בשבת', 'עוד לא אישרת. לחץ כדי לאשר, או להודיע שלא תהיה'); });
+  const no = (w.a || []).concat(w.h || []).filter(r => r.st === 'no');
+  if (wait.length || no.length) push_({devices: gdev_()}, 'שיבוצי שבת: ' + wait.length + ' עוד לא אישרו' + (no.length ? ', ' + no.length + ' לא יהיו' : ''), wait.concat(no).map(r => r.l + ' – ' + r.p).join(' · '));
+}
 
 /* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
 // קודים ב-Script Properties (דוד מזין בעצמו, לפחות 6 ספרות, שונים זה מזה ומקוד הגבאי):
@@ -296,7 +372,7 @@ function card_(tok) {
   if (!m) return {ok: false, err: 'card'};
   const tx = txs_().filter(t => t.m === m.id)
     .map(t => ({id: t.id, date: t.date, k: t.k, cat: t.cat, desc: t.desc, dr: t.dr, cr: t.cr, meth: t.meth, rcpt: t.rcpt, ref: t.ref, at: t.at}));
-  return {ok: true, name: m.name, tx: tx};
+  return {ok: true, id: m.id, name: m.name, tx: tx};
 }
 function rowOf_(s, id) {
   const rows = s.getDataRange().getValues();
@@ -382,7 +458,8 @@ function checkMinyan() {
   const now = Date.now();
   if (isShabbat_(now)) return;
   const t = ymd_(now), rows = attRows_(), sent = P.getProperties();
-  Object.keys(sent).forEach(k => { if (k.indexOf('N|') === 0 && k.slice(2, 12) < t) P.deleteProperty(k); });
+  Object.keys(sent).forEach(k => { if ((k.indexOf('N|') === 0 || k.indexOf('KR|') === 0) && k.slice(k.indexOf('|') + 1, k.indexOf('|') + 11) < t) P.deleteProperty(k); });
+  try { kibRemind_(now); } catch (err) { console.error(err); }
   prayersOn_(t).forEach(p => {
     const mins = (p.ms - now) / 6e4;
     if (mins <= 20 || mins > 35 || sent['N|' + p.k]) return;
@@ -397,14 +474,14 @@ function checkMinyan() {
 function push_(target, heading, content) {
   if (isShabbat_(Date.now())) return 'skip: shabbat/yom tov';
   if (!P.getProperty('VAPID_D')) return 'skip: vapid not set';
-  const to = target.devices ? target.devices.filter(Boolean) : null;
+  const to = target.devices ? target.devices.filter(Boolean) : null, ex = target.except || [];
   if (to && !to.length) return 'skip: no devices';
   const list = JSON.parse(P.getProperty('NOTIFS') || '[]');
   list.unshift({id: 'n' + Date.now(), ts: Date.now(), t: clip_(heading, 80), b: clip_(content, 200), to: to});
   P.setProperty('NOTIFS', JSON.stringify(list.slice(0, 20)));
   const s = subSheet_(), rows = s.getDataRange().getValues().slice(1)
     .map((r, i) => ({row: i + 2, d: String(r[0]), ep: String(r[1])}))
-    .filter(r => r.ep && (!to || to.indexOf(r.d) >= 0));
+    .filter(r => r.ep && (!to || to.indexOf(r.d) >= 0) && ex.indexOf(r.d) < 0);
   if (!rows.length) return 'skip: no subscribers';
   const reqs = rows.map(r => {
     const aud = r.ep.match(/^https:\/\/[^/]+/)[0];

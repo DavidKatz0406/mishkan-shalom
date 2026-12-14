@@ -102,7 +102,8 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .kib h3{font-size:16px;margin:0 0 4px;color:var(--mute)}.kib+.kib{margin-top:16px}
 .kib .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
 .kib .g div{padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
-.kib span{display:block;font-size:13px;color:var(--mute)}.kib b{display:block;overflow-wrap:anywhere}.kn{margin:12px 0 0;white-space:pre-wrap}
+.kib span{display:block;font-size:13px;color:var(--mute)}.kib .ok{display:inline;color:var(--ok);font-size:inherit}
+.mykib{margin-bottom:12px}.mk+.mk{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mk .acts{display:flex;gap:8px;flex-wrap:wrap}.mk .acts button{min-height:44px}.kib b{display:block;overflow-wrap:anywhere}.kn{margin:12px 0 0;white-space:pre-wrap}
 </style>
   <div class="wrap">
     <div class="sect"><h2>היום בבית הכנסת</h2><div class="strip" id="today"></div></div>
@@ -177,6 +178,14 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .wd label{position:relative}.wd input{position:absolute;inset:0;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
 .wd label:has(input:checked){background:var(--char);color:var(--gold);border-color:var(--char)}
 .off{width:84px!important}
+.kst{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:-2px 0 6px;color:var(--mute)}.kst .ok{color:var(--ok);font-weight:700}.kst .bad{color:var(--bad);font-weight:700}
+.kwa{min-height:32px!important;font-size:13px;padding:2px 10px;background:#25d366;color:#0b3d22;border-color:#25d366}
+.chipb{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}.chipb button{flex:none;min-height:40px;padding:4px 12px}.chipb button[aria-pressed=true]{background:var(--char);color:var(--gold);border-color:var(--char)}
+.yt{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-l{background:#c4302b!important;color:#fff!important}
+.vc{font-weight:800;color:light-dark(#b06d00,var(--gold));margin:18px 0 4px}
+.vh{font-family:"Taamey Frank CLM","SBL Hebrew","Times New Roman",serif;font-size:23px;line-height:2;margin:8px 0 0}.vh sup{font-family:Assistant,sans-serif;font-size:12px;color:var(--mute);margin-inline-end:6px}
+.vt{font-family:"Taamey Frank CLM","Times New Roman",serif;font-size:18px;line-height:1.8;color:var(--mute);margin:0 0 8px;padding-inline-start:10px;border-inline-start:2px solid var(--line)}
 .ed .kr{flex-wrap:nowrap}.ed .kr>input.kl{flex:0 0 34%;min-width:0}.ed .kr>input{min-width:0}.ed .kr>button{flex:none;width:44px;padding:0}
 .form{display:grid;gap:8px}
 .pri{background:var(--char);color:var(--gold);border-color:var(--char)}
@@ -250,6 +259,10 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 
 <section class="view" id="v-card"><div class="wrap" style="padding-top:20px">
   <div id="cardBody"></div>
+</div></section>
+<section class="view" id="v-study"><div class="wrap" style="padding-top:20px">
+  <div id="studyBody"></div>
+  <button class="glink" data-tabgo="home">חזרה למסך הבית</button>
 </div></section>
 
 <style>
@@ -494,7 +507,8 @@ const DEMO_DUTY=/*DEMO_DUTY*/null;
 function demoDuty(){if(DEMO_DUTY)return JSON.parse(JSON.stringify(DEMO_DUTY));const t=today(),m=key(t).slice(0,7),n=key(addD(t,31)).slice(0,7),P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור'];
  return{rows:[m,n].flatMap((x,j)=>ROLES.map((r,i)=>({m:x,r:r.id,p:P[(i+j)%5],b:P[(i+j+1)%5]}))),tasks:[{r:'prep',w:'לפני כניסת שבת',t:'שעון שבת: לכוון מזגנים ותאורה לפי שעות השבת'},{r:'prep',w:'לפני כניסת שבת',t:'לחלק עלוני פרשת השבוע'},{r:'kitchen',w:'בזמן ההפטרה',t:'לפנות ולסדר את פינת הקפה'},{r:'s3',w:'אחרי מוסף',t:'להכניס את הארוחה לתנור'},{r:'mev',w:'הכנה',t:'לפרוס מפות על השולחנות'}]}}
 function demoKib(){const P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי','חיים קורח'];
- return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i]})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8]})),n:''}}}
+ return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i],m:i?'':'m0',c:'demo'+i,st:i===1?'ok':''})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8],c:'demoh'+i})),n:''}}}
+const demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone}));
 function demoLoad(){
  let d=LS.get('mk_demo',null);if(d&&!d.duty){d.duty=demoDuty();LS.set('mk_demo',d)}if(d&&!d.kib){d.kib=demoKib();LS.set('mk_demo',d)}
  if(!d){const t=key(today()),nx=(()=>{S.cfg=DEFAULT_CFG;return nextPr()})(),ppl=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי'];
@@ -510,7 +524,7 @@ function demoFin(b){
    T('m0','2026-09-10','pay',500,{meth:'מזומן',rcpt:'1041'}),T('m0','2026-10-10','pledge',360,{cat:'מי שברך'}),T('m0','2026-10-12','pay',300,{meth:'העברה'}),T('m0','2026-12-12','pledge',180,{cat:'עלייה'}),
    T('m1','2026-11-14','pledge',1800,{cat:'נדר'}),T('m1','2026-11-15','pay',2000,{meth:'העברה',rcpt:'1050'}),T('m2','2026-12-05','pledge',52,{cat:'עלייה'}),T('m3','2026-12-12','pledge',100,{cat:'תרומה'})]}}
  const role=b.pin==='222222'?'chair':b.pin==='333333'?'admin':'treasurer',lg=(a,t)=>d.log.unshift({at:Date.now(),who:{chair:'יו״ר',admin:'מנהל על'}[role]||'גזבר',act:a,det:t}),mem=id=>d.members.find(x=>x.id===id);let id='';
- if(b.a==='card'){const m=d.members.find(x=>x.tok===b.tok);if(!m)throw new Error('card');return{ok:true,name:m.name,tx:d.tx.filter(t=>t.m===m.id)}}
+ if(b.a==='card'){const m=d.members.find(x=>x.tok===b.tok);if(!m)throw new Error('card');return{ok:true,id:m.id,name:m.name,tx:d.tx.filter(t=>t.m===m.id)}}
  if(b.a!=='fin'&&role==='chair')throw new Error('role');
  if(b.a==='mem'){if(d.members.some(m=>m.name===b.name&&m.id!==b.id))throw new Error('dup');if(b.id){Object.assign(mem(b.id),{name:b.name,phone:b.phone,note:b.note});id=b.id}else{id='m'+uid();d.members.push({id,name:b.name,phone:b.phone,note:b.note,tok:tok()})}lg(b.id?'עדכון מתפלל':'מתפלל חדש',b.name)}
  if(b.a==='delmem'){if(d.tx.some(t=>t.m===b.id))throw new Error('used');lg('הסרת מתפלל',mem(b.id).name);d.members=d.members.filter(m=>m.id!==b.id)}
@@ -529,14 +543,16 @@ async function api(body){
   if(body){if(body.a==='rsvp'){d.att=d.att.filter(r=>!(r.k===body.k&&r.d===body.d));if(body.c>0)d.att.push({k:body.k,d:body.d,n:body.n,c:body.c})}
    else if(body.a==='cfg')d.cfg=body.cfg;else if(body.a==='ann')d.ann.unshift({id:'a'+Date.now(),title:body.title,body:body.body,at:Date.now()});
    else if(body.a==='delann')d.ann=d.ann.filter(x=>x.id!==body.id);
-   else if(body.a==='kib'){const f=x=>(x||[]).filter(r=>r.l||r.p);d.kib=d.kib||{};const v={a:f(body.al),h:f(body.hz),n:body.n||''};if(v.a.length||v.h.length||v.n)d.kib[body.d]=v;else delete d.kib[body.d]}
+   else if(body.a==='kib'){d.kib=d.kib||{};const old=d.kib[body.d]||{},f=(x,s)=>(x||[]).filter(r=>r.l||r.p).map(r=>{const o={l:r.l,p:(r.p||'').trim(),m:r.m||''},w=(old[s]||[]).find(q=>q.p===o.p&&(q.m||'')===o.m);if(o.p){o.c=w&&w.c||Math.random().toString(36).slice(2,10);if(w&&w.st)o.st=w.st}return o});const v={a:f(body.al,'a'),h:f(body.hz,'h'),n:body.n||''};if(v.a.length||v.h.length||v.n)d.kib[body.d]=v;else delete d.kib[body.d]}
+   else if(body.a==='kibme'){const w=(d.kib||{})[body.d],r=w&&w[body.s]&&w[body.s][body.i];if(!r||!r.p)throw new Error('bad');const fm=(LS.get('mk_demo_fin',{members:[]}).members||[]).find(m=>m.tok===body.tok);if(!(body.c&&body.c===r.c)&&!(fm&&fm.id===r.m))throw new Error('kib');if(body.st)r.st=body.st;LS.set('mk_demo',d);return{ok:true,...d,row:{l:r.l,p:r.p,st:r.st||''}}}
+   else if(body.a==='kibx')return{ok:true,...d,kibFull:d.kib||{},mems:demoMems()}
    else if(body.a==='duty'){d.duty=d.duty||demoDuty();d.duty.rows=d.duty.rows.filter(r=>r.m!==body.m);for(const[r,v]of Object.entries(body.as||{}))if(v.p||v.b)d.duty.rows.push({m:body.m,r,p:v.p,b:v.b})}LS.set('mk_demo',d)}
-  return{ok:true,...d};
+  return{ok:true,...d,...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems()}:{})};
  }
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -556,12 +572,12 @@ async function rsvp(k,c){
  busy=true;try{apply(await api({a:'rsvp',k,d:me.id,n:me.name,c}))}catch(e){toast('השמירה נכשלה, נסה שוב')}finally{busy=false}
 }
 function tab(t){
- if(!['home','prayers','zmanim','news','desk','fin','card'].includes(t))t='home';
+ if(!['home','prayers','zmanim','news','desk','fin','card','study'].includes(t))t='home';
  if(t==='desk'&&!pin)t='news';if(t==='fin'&&!fin)t='news';
- const nt=t==='desk'||t==='fin'?'news':t==='card'?'home':t;
+ const nt=t==='desk'||t==='fin'?'news':t==='card'||t==='study'?'home':t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===nt?'page':'false'));
- cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;renderDesk()}
+ cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;renderDesk();kibxLoad()}if(t==='study')renderStudy();
  if(t==='fin'){renderFin();finLoad()}if(t==='card'){renderCard();loadCard()}window.scrollTo(0,0);
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
@@ -581,7 +597,7 @@ document.addEventListener('click',e=>{
   if(pin)return tab('desk');if(fin)return tab('fin');
   sheet(`<h3>כניסת בעלי תפקיד</h3><p class="note">גבאי, גזבר או יו״ר העמותה – כל אחד עם הקוד שלו.</p><form id="pinF"><input id="pinI" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`);
   $('pinF').onsubmit=async ev=>{ev.preventDefault();const v=$('pinI').value.trim();
-   try{const j=await api({a:'who',pin:v}),role=j.role||'gabbai';closeSheet();
+   try{const j=await api({a:'who',pin:v,dev:me.id}),role=j.role||'gabbai';closeSheet();
     if(role==='gabbai'||role==='admin'){pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}renderNews()}
     if(role==='gabbai')tab('desk')
     else{fin={pin:v,role};try{sessionStorage.setItem('mk_fin',JSON.stringify(fin))}catch(x){}fsub=role==='chair'?'mem':'entry';tab('fin')}
@@ -591,6 +607,11 @@ document.addEventListener('click',e=>{
  if(d.duty)return dutySheet(d.duty);
  if(b.id==='saveDuty')return saveDuty(b);
  if(b.id==='saveKib')return saveKib(b);
+ if(d.kst)return kibSet(d.ks2,+d.ki2,d.kst);
+ if(d.study)return openStudy(d.study);
+ if(d.stk){ST.k=d.stk;return renderStudy()}
+ if(d.kwa)return kibWa(d.kwa[0],+d.kwa.slice(1));
+ if(d.tabgo)return tab(d.tabgo);
  if(b.id==='waKib')return window.open('https://wa.me/?text='+encodeURIComponent(kibText()),'_blank','noopener');
  if(d.kadd){kibE[d.kadd].push({l:'',p:''});renderKibEd();const x=document.querySelectorAll(`[data-ks="${d.kadd}"][data-kf="l"]`);return x.length&&x[x.length-1].focus()}
  if(d.krm){kibE[d.krm[0]].splice(+d.krm.slice(1),1);return renderKibEd()}
@@ -629,7 +650,7 @@ $('edList').addEventListener('input',e=>{
 });
 $('annForm').addEventListener('submit',e=>{e.preventDefault();const title=$('annT').value.trim(),body=$('annB').value.trim();if(!title)return;$('annMsg').textContent='מפרסם…';
  api({a:'ann',title,body,pin,push:$('annPush').checked}).then(j=>{apply(j);$('annT').value='';$('annB').value='';$('annMsg').textContent='פורסם ✓'}).catch(()=>$('annMsg').textContent='הפרסום נכשל')});
-window.addEventListener('hashchange',()=>{if(takeCardHash())return tab('card');tab(location.hash.slice(1)||'home')});
+window.addEventListener('hashchange',()=>{if(takeCardHash())return tab('card');if(takeKibHash())return tab('home');tab(location.hash.slice(1)||'home')});
 
 /* ===== הודעות שלא נקראו ===== */
 let cur='home',seenAtOpen=0;
@@ -725,40 +746,107 @@ async function saveDuty(b){
  b.disabled=true;$('dutyMsg').textContent='שומר…';
  try{apply(await api({a:'duty',m:dutyM,as,pin}));renderDutyEd();$('dutyMsg').textContent='נשמר ✓'}catch(e){$('dutyMsg').textContent='השמירה נכשלה';b.disabled=false}
 }
-/* ===== עולים לתורה וחזנים: הגבאי מפרסם ביום ראשון לשבת הקרובה ===== */
+/* ===== עולים לתורה וחזנים: הגבאי מפרסם ביום ראשון, המשובץ מאשר, הקלטה ותרגום ללימוד ===== */
 const KIB_A=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'],KIB_H=['ערבית ליל שבת','שחרית','מוסף','מנחה','ערבית מוצאי שבת'];
 const kibOf=d=>(S.kib||{})[d],kibNamed=xs=>(xs||[]).filter(r=>r.p&&String(r.p).trim());
+let KX={mems:[],kibFull:{}};
+/* עלייה ← מפתח הקלטה: 1–7 לפי הסדר, h = מפטיר (הפטרה) */
+const ALK={'כהן':'1','ראשון':'1','לוי':'2','שני':'2','שלישי':'3','רביעי':'4','חמישי':'5','שישי':'6','שביעי':'7','מפטיר':'h','הפטרה':'h'},ALN={'1':'ראשון','2':'שני','3':'שלישי','4':'רביעי','5':'חמישי','6':'שישי','7':'שביעי','h':'מפטיר'};
+const kibCodes=()=>LS.get('mk_kibc',[]),myMid=()=>LS.get('mk_mid','');
+/** השיבוצים שלי לשבת: לפי מזהה המתפלל (מהכרטיס האישי) או קוד שיבוץ שהגיע בקישור */
+function myKib(d){const w=kibOf(d),out=[],cc=kibCodes(),mid=myMid();if(!w)return out;
+ for(const s of['a','h'])(w[s]||[]).forEach((r,i)=>{if(r.p&&((mid&&r.m===mid)||cc.some(x=>x.d===d&&x.s===s&&x.i===i&&x.p===r.p)))out.push({s,i,r})});return out}
 function renderKib(){
- const w=$('kibWrap');if(!w)return;const sat=dutySat(),k=kibOf(key(sat)),a=kibNamed(k&&k.a),h=kibNamed(k&&k.h);
+ const w=$('kibWrap');if(!w)return;const sat=dutySat(),d=key(sat),k=kibOf(d),a=kibNamed(k&&k.a),h=kibNamed(k&&k.h);
  if(!k||(!a.length&&!h.length&&!k.n)){w.innerHTML='';return}
- const L=(t,xs)=>xs.length?`<div class="kib"><h3>${t}</h3><div class="g">${xs.map(r=>`<div><span>${esc(r.l)}</span><b>${esc(r.p)}</b></div>`).join('')}</div></div>`:'';
- w.innerHTML=`<h2>עולים לתורה וחזנים</h2><p class="note" style="margin:-8px 0 10px">שבת ${esc(parasha(sat)||'')} · ${esc(heb(sat))}</p><div class="card hl">${L('עולים לתורה',a)}${L('חזנים',h)}${k.n?`<p class="kn">${esc(k.n)}</p>`:''}</div>`;
+ const nm=r=>r.st==='no'?`<b><s>${esc(r.p)}</s></b>`:`<b>${esc(r.p)}${r.st==='ok'?' <span class="ok">✓</span>':''}</b>`;
+ const L=(t,xs)=>xs.length?`<div class="kib"><h3>${t}</h3><div class="g">${xs.map(r=>`<div><span>${esc(r.l)}</span>${nm(r)}</div>`).join('')}</div></div>`:'';
+ const mine=myKib(d);
+ const my=mine.length?`<div class="card hl mykib"><h3 style="margin:0 0 4px;font-size:19px">השיבוץ שלך</h3>${mine.map(({s,i,r})=>{const ak=s==='a'&&ALK[r.l];
+  return`<div class="mk"><b>${esc(r.l)}</b> <span class="note">· ${s==='a'?'עלייה לתורה':'חזן'}</span>
+   <div class="note" style="margin:2px 0 8px">${r.st==='ok'?'✓ אישרת. תודה!':r.st==='no'?'✗ הודעת לגבאי שלא תהיה':'הגבאי מחכה לאישור שלך'}</div>
+   <div class="acts">${r.st!=='ok'?`<button class="pri" data-kst="ok" data-ks2="${s}" data-ki2="${i}">✓ אהיה</button>`:''}${r.st!=='no'?`<button data-kst="no" data-ks2="${s}" data-ki2="${i}">לא אהיה בשבת</button>`:''}${ak?`<button data-study="${ak}">▶ הקלטה ולימוד</button>`:''}</div></div>`}).join('')}</div>`:'';
+ w.innerHTML=`<h2>עולים לתורה וחזנים</h2><p class="note" style="margin:-8px 0 10px">שבת ${esc(parasha(sat)||'')} · ${esc(heb(sat))}</p>${my}<div class="card hl">${L('עולים לתורה',a)}${L('חזנים',h)}${k.n?`<p class="kn">${esc(k.n)}</p>`:''}${parasha(sat)?'<button class="glink" style="margin-top:14px" data-study="1">📖 לימוד הקריאה: הקלטות ותרגום</button>':''}</div>`;
 }
-/* עורך לגבאי: בחירת שבת (4 הקרובות), שורות שאפשר לשנות, להוסיף ולהסיר */
+async function kibSet(s,i,st){
+ const d=key(dutySat()),x={a:'kibme',d,s,i,dev:me.id},w=kibOf(d),r=w&&w[s]&&w[s][i],cc=kibCodes().find(q=>q.d===d&&q.s===s&&q.i===i&&r&&q.p===r.p);
+ if(cc)x.c=cc.c;else if(cardTok)x.tok=cardTok;if(st)x.st=st;
+ if(st==='no'&&!confirm('להודיע לגבאי שלא תהיה בשבת?'))return;
+ try{apply(await api(x));if(st)toast(st==='ok'?'אושר ✓ תודה':'הגבאי קיבל הודעה')}catch(e){toast(e.message==='kib'?'השיבוץ השתנה. בדוק מול הגבאי':'השמירה נכשלה')}
+}
+/* קישור אישי מהגבאי: #k=YYYY-MM-DD.a3.קוד */
+function takeKibHash(){const m=location.hash.match(/^#k=(\d{4}-\d\d-\d\d)\.([ah])(\d{1,2})\.([\w-]{6,16})$/);if(!m)return false;
+ const e={d:m[1],s:m[2],i:+m[3],c:m[4],p:''};history.replaceState(null,'','#home');
+ api({a:'kibme',d:e.d,s:e.s,i:e.i,c:e.c,dev:me.id}).then(j=>{e.p=j.row.p;LS.set('mk_kibc',[e,...kibCodes().filter(x=>!(x.d===e.d&&x.s===e.s&&x.i===e.i))].slice(0,6));apply(j);toast('שובצת: '+j.row.l);const w=$('kibWrap');if(w)w.scrollIntoView({block:'start'})}).catch(()=>toast('הקישור לשיבוץ כבר לא בתוקף'));
+ return true}
+/* עורך לגבאי: בחירת שבת (4 הקרובות), שם מתוך רשימת המתפללים, סטטוס אישור ושליחה אישית בוואטסאפ */
 let kibD='',kibE=null;
 function kibSats(){const s=[dutySat()];for(let i=1;i<4;i++)s.push(addD(s[i-1],7));return s}
-function kibLoad(){const k=kibOf(kibD),m=(def,xs)=>xs&&xs.length?xs.map(r=>({l:r.l||'',p:r.p||''})):def.map(l=>({l,p:''}));kibE={a:m(KIB_A,k&&k.a),h:m(KIB_H,k&&k.h),n:(k&&k.n)||''}}
+function kibLoad(){const k=(KX.kibFull||{})[kibD]||kibOf(kibD),m=(def,xs)=>xs&&xs.length?xs.map(r=>({l:r.l||'',p:r.p||'',m:r.m||''})):def.map(l=>({l,p:'',m:''}));kibE={a:m(KIB_A,k&&k.a),h:m(KIB_H,k&&k.h),n:(k&&k.n)||''}}
+async function kibxLoad(){if(demo&&!pin)return;try{const j=await api({a:'kibx',pin});KX={mems:j.mems||[],kibFull:j.kibFull||{}};if(!kibDirty){kibLoad();renderKibEd()}}catch(e){}}
+let kibDirty=false;
+function kibSaved(s,i){const w=(KX.kibFull||{})[kibD],r=w&&w[s]&&w[s][i],e=kibE[s][i];return r&&e&&r.p===e.p.trim()&&(r.m||'')===(e.m||'')?r:null}
 function renderKibEd(){
  const el=$('kibEd');if(!el)return;const ss=kibSats();if(!kibD||!ss.some(x=>key(x)===kibD)){kibD=key(ss[0]);kibE=null}if(!kibE)kibLoad();
- const R=(s,xs)=>xs.map((r,i)=>`<div class="r kr"><input type="text" class="kl" data-ks="${s}" data-ki="${i}" data-kf="l" maxlength="24" placeholder="תפקיד" value="${esc(r.l)}" aria-label="תפקיד"><input type="text" data-ks="${s}" data-ki="${i}" data-kf="p" maxlength="40" placeholder="שם" value="${esc(r.p)}" aria-label="שם"><button type="button" data-krm="${s}${i}" aria-label="הסרת השורה">✕</button></div>`).join('');
+ const R=(s,xs)=>xs.map((r,i)=>{const sv=kibSaved(s,i),pub=kibOf(kibD),st=sv&&pub&&pub[s]&&pub[s][i]&&pub[s][i].p===sv.p?pub[s][i].st:'';
+  return`<div class="kr2"><div class="r kr"><input type="text" class="kl" data-ks="${s}" data-ki="${i}" data-kf="l" maxlength="24" placeholder="תפקיד" value="${esc(r.l)}" aria-label="תפקיד"><input type="text" list="kibMl" data-ks="${s}" data-ki="${i}" data-kf="p" maxlength="40" placeholder="שם" value="${esc(r.p)}" aria-label="שם" autocomplete="off"><button type="button" data-krm="${s}${i}" aria-label="הסרת השורה">✕</button></div>
+  ${sv&&sv.p?`<div class="kst"><span class="${st==='ok'?'ok':st==='no'?'bad':''}">${st==='ok'?'✓ אישר':st==='no'?'✗ לא יהיה – להחליף':'⏳ ממתין לאישור'}</span>${sv.c?`<button type="button" class="kwa" data-kwa="${s}${i}">וואטסאפ אישי</button>`:''}</div>`:r.p&&!r.m?'<div class="kst note">לא ברשימת המתפללים – אין התראה אישית</div>':''}</div>`}).join('');
  const has=kibOf(kibD);
- el.innerHTML=`<select id="kibDs" aria-label="שבת">${ss.map(x=>`<option value="${key(x)}" ${key(x)===kibD?'selected':''}>שבת ${esc(parasha(x)||'')} · ${x[2]}/${x[1]}${kibOf(key(x))?' ✓':''}</option>`).join('')}</select>
+ el.innerHTML=`<datalist id="kibMl">${(KX.mems||[]).map(m=>`<option value="${esc(m.name)}">`).join('')}</datalist><select id="kibDs" aria-label="שבת">${ss.map(x=>`<option value="${key(x)}" ${key(x)===kibD?'selected':''}>שבת ${esc(parasha(x)||'')} · ${x[2]}/${x[1]}${kibOf(key(x))?' ✓':''}</option>`).join('')}</select>
   <div class="card ed"><b>עולים לתורה</b>${R('a',kibE.a)}<button type="button" data-kadd="a">+ שורה</button></div>
   <div class="card ed"><b>חזנים</b>${R('h',kibE.h)}<button type="button" data-kadd="h">+ שורה</button></div>
   <textarea id="kibN" rows="2" maxlength="300" placeholder="הערה (לא חובה): בר מצווה, חתן, אורח…">${esc(kibE.n)}</textarea>
-  <label class="chk"><input type="checkbox" id="kibPush" checked> שליחת התראה לטלפונים של המתפללים</label>
+  <label class="chk"><input type="checkbox" id="kibPush" checked> שליחת התראה לטלפונים (המשובצים מקבלים התראה אישית)</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="saveKib">${has?'עדכון':'פרסום'}</button><button id="waKib">שיתוף בוואטסאפ</button></div><div class="msg" id="kibMsg"></div>
-  <p class="note">מוצג במסך הבית של כולם עד צאת השבת. שורה בלי שם לא מוצגת.</p>`;
- $('kibDs').onchange=e=>{kibD=e.target.value;kibLoad();renderKibEd()};
- el.oninput=e=>{const t=e.target,s=t.dataset.ks;if(s)kibE[s][+t.dataset.ki][t.dataset.kf]=t.value;else if(t.id==='kibN')kibE.n=t.value};
+  <p class="note">מוצג במסך הבית של כולם עד צאת השבת. משובץ שנבחר מהרשימה מקבל התראה אישית ויכול לאשר או להודיע שלא יהיה. ביום חמישי בערב יוצאת תזכורת למי שלא אישר.</p>`;
+ $('kibDs').onchange=e=>{kibD=e.target.value;kibDirty=false;kibLoad();renderKibEd()};
+ el.oninput=e=>{const t=e.target,s=t.dataset.ks;kibDirty=true;if(s){const r=kibE[s][+t.dataset.ki];r[t.dataset.kf]=t.value;if(t.dataset.kf==='p'){const mm=(KX.mems||[]).find(x=>x.name===t.value.trim());r.m=mm?mm.id:''}}else if(t.id==='kibN')kibE.n=t.value};
+}
+function kibWa(s,i){
+ const sv=kibSaved(s,i);if(!sv||!sv.c)return;const sat=kibSats().find(x=>key(x)===kibD)||dutySat(),mm=(KX.mems||[]).find(x=>x.id===sv.m),ak=s==='a'&&ALK[sv.l];
+ const t=`שלום ${sv.p},\nשובצת ל*${sv.l}* ${s==='a'?'(עלייה לתורה)':'(חזן)'} בשבת ${parasha(sat)||''}, ${heb(sat)}.\nלאישור, או אם לא תהיה בשבת:\n${location.origin+location.pathname}#k=${kibD}.${s}${i}.${sv.c}`+(ak?'\n\nבקישור יש גם הקלטה של העלייה בנוסח תימן ואת הפרשה עם התרגום, ללימוד והכנה.':'');
+ window.open('https://wa.me/'+(mm&&mm.phone?waNum(mm.phone):'')+'?text='+encodeURIComponent(t),'_blank','noopener');
 }
 function kibText(){
  const s=kibSats().find(x=>key(x)===kibD)||dutySat(),a=kibNamed(kibE.a),h=kibNamed(kibE.h),L=xs=>xs.map(r=>`${r.l}: ${r.p.trim()}`).join('\n');
- return`*שבת ${parasha(s)||''} · ${heb(s)}*\n`+(a.length?`\n*עולים לתורה*\n${L(a)}\n`:'')+(h.length?`\n*חזנים*\n${L(h)}\n`:'')+(kibE.n.trim()?`\n${kibE.n.trim()}\n`:'')+`\n${location.origin+location.pathname}`;
+ return`*שבת ${parasha(s)||''} · ${heb(s)}*\n`+(a.length?`\n*עולים לתורה*\n${L(a)}\n`:'')+(h.length?`\n*חזנים*\n${L(h)}\n`:'')+(kibE.n.trim()?`\n${kibE.n.trim()}\n`:'')+`\nאישור, הקלטות ותרגום ללימוד – באפליקציה:\n${location.origin+location.pathname}`;
 }
 async function saveKib(b){
  const s=kibSats().find(x=>key(x)===kibD)||dutySat();b.disabled=true;$('kibMsg').textContent='שומר…';
- try{apply(await api({a:'kib',d:kibD,al:kibE.a,hz:kibE.h,n:kibE.n,push:$('kibPush').checked,pt:'העולים לתורה והחזנים · שבת '+(parasha(s)||''),pin}));kibLoad();renderKibEd();$('kibMsg').textContent='פורסם ✓'}catch(e){$('kibMsg').textContent='השמירה נכשלה';b.disabled=false}
+ try{const j=await api({a:'kib',d:kibD,al:kibE.a,hz:kibE.h,n:kibE.n,push:$('kibPush').checked,pt:'העולים לתורה והחזנים · שבת '+(parasha(s)||''),pin});apply(j);kibDirty=false;kibLoad();renderKibEd();$('kibMsg').textContent='פורסם ✓ עכשיו אפשר לשלוח לכל משובץ "וואטסאפ אישי"'}catch(e){$('kibMsg').textContent='השמירה נכשלה';b.disabled=false}
+}
+/* ===== לימוד הקריאה: הקלטה של שוהם שמחי לכל עלייה + הפרשה עם תרגום אונקלוס (תאג׳) מוויקיטקסט ===== */
+const SIMCHI={"נצבים":{"1":"_zUvjm7Ztw0","2":"ANczqg6DrbQ","3":"LCYrkdOQ4qM","4":"zHyCzGjrPBw","5":"jxee7LZjISc","6":"0WuliQkbjFg","7":"u9xYRp6Pj_U","h":"WrQJsEV98Lw"},"שמות":{"1":"C9-QWk5mRuU","2":"-CyLAQAoyV0","3":"5sQLJHUxADo","4":"WU0IymODbeU","5":"RHDQrK9-xGs","6":"SF30uEPIp28","7":"XKt6RwIZGyI"},"כי תבוא":{"1":"8ypGLnPoqto","2":"_zM9cL-GiKw","3":"FMD5JLHh2e8","4":"3WPCUl-XOnc","5":"wfE8IDFDy_w","6":"Tu4aRnnEY2s","7":"DDXu_SpkfbI"},"עקב":{"1":"ctoOFpzjBgk","2":"MxYRCwNCOIs","3":"sTAw9Bvv_NI","4":"62XcCMFu9Rs","5":"7y3e6BGC4Ck","6":"Fp7RWljSB9k","7":"wLcXabhA778","h":"NFn00VVaEsA"},"דברים":{"1":"jjkba1jZGnI","2":"ptQznQTE2bk","3":"A0DgQRk5GOY","4":"4p94ir7ATCs","5":"9knL3egTqEc","6":"yGK3f200HPI","7":"4ydUAZt5-Oc","h":"86duhVO-9kU"},"ויחי":{"1":"-w1p_524eGE","2":"CzLIjHNoR6o","3":"4HAp7RJ16RM","4":"7yRi34xD17M","5":"RRdL41-lSKE","6":"FB-zYeaOdiY","7":"YUkk7hX10E0"},"חיי שרה":{"6":"wUww4y_OVvE","7":"WPhClliLqfo","h":"C1qH0E1dEa0"},"וירא":{"h":"FF90d4GvcQQ"},"לך לך":{"h":"iNf41-goNIQ"},"מסעי":{"1":"zqGsKwdP9UE","2":"o1eVizovV9Y","3":"jo8TtO46KnQ","4":"fGqUhgrjA9A","5":"XlBXk_6rSNI","6":"XdbHKmwQ8Yw","7":"Z2blAbkx0Co","h":"k58NUzxQtTk"},"פינחס":{"1":"_xjlWoB7fW4","2":"OE9ripecO3Q","3":"Sl_rxn1-WGU","4":"MwESN9gYpVY","5":"trh2O3mRhis","6":"5eP6cE1qCBs","7":"d24MTW7HNME","h":"FY_0uyHWAH4"},"בלק":{"1":"uEcBGlyMguc","2":"Ml25hbE1kx4","3":"BXsgGvWlnjk","4":"e2BlUHzZ-6Y","5":"PVsCGEm9uNk","6":"egpfNxsK3EU","7":"NPtIYt-2k7M","h":"MZGnvbzp830"},"שלח לך":{"1":"TEW7niTOfSM","2":"DhYKIj0-xjs","3":"r5dQbTYHXjY","4":"_cUl15AxucM","5":"6ESP1R3ewGk","6":"AyYHlPHQF-U","7":"AVVPWiUB7v4","h":"QBDUkoHyu3U"},"בהעלותך":{"1":"5NVQFa959c0","2":"ADCnwbQxfuc","3":"PkvirbHBhOI","4":"rdLej1CzVaA","5":"KcrTOgdPzSg","7":"g98j1t-MsWo","h":"obhhzdALhSs"},"נשא":{"1":"6SvycZi_0fw","2":"NukxhGeX5VE","3":"yQn4C-gcs7g","4":"uZ9JRloV-F8","5":"nzFN6tf6dfI","6":"RUhC_MIhin0","7":"n_eZ1kUvUOI"},"חוקת":{"1":"oIwI2885Slw","2":"plPodzYJgig","3":"0ifwSlg5maw","4":"_2M9MiGnN3o","5":"MwbberEP_AI","6":"9ZDBVpJIzwQ","7":"cGhrIMnbVP4","h":"PkPd_E49lEY"},"במדבר":{"1":"FeAThPqhnZY","2":"17Hh0bUVKTo","3":"PbG6BMRc-KA","4":"xF6bFfBNK5o","5":"y6tLr4vY3gU","6":"vtypUTt_7jw","7":"yNuS8lhhWAE"},"פקודי":{"1":"ZKoFIRDvSRs","2":"KI7PCuG--6w","3":"_Wqy9NWEdKk","4":"3lodWSOg9bg","5":"roK8E2WEk20","6":"mvLrAGX3pNQ","7":"xmefiAZG4wY"},"ויקהל":{"1":"58sQvt7uvls","2":"QSFH5pseqQg","3":"NL8pY_Y5Nkw","4":"A-Q8rcOt5TQ","5":"URPJ3TKbEhs","6":"pflfbydSjc0","7":"l9ZdlFfiSdY"},"כי תשא":{"1":"3IPQCtNcFy0","2":"z2sXhXC67nQ","3":"fB3N1hBRNC0","4":"99mHtrl9pr8","5":"PUu356yVuIA","7":"OkakDm-bZuA"},"נח":{"2":"HEkvKWReGgQ","3":"F4sL-BAns9g","4":"j7pXVC6MbU8","5":"qtfRLbOz4NY","6":"qHaoiG5KolI","7":"oaU8v9IpeI4"},"בראשית":{"2":"1TD6AY3pBXg","3":"KUwOMU22GHc","4":"yM5uq_KO63A","5":"1eu-xPOYyko","7":"7pg71_s0vMs"},"האזינו":{"1":"f2T6oXv-2FA","2":"8LLiGuqvScc","3":"9vLfGMKuODc","4":"Ptd3AoB70tY","5":"scBIip1IC6c","6":"Mr2bp3JAj9s","7":"yJh-urvozTQ"},"וילך":{"1":"FZFcHfjaUjg","2":"eCMG6CJ_Zz4","3":"HUQCwLowkTo","4":"9sDS1p1CNBc","5":"Fa5MfuP3t9Q","6":"36Bs4m6JVu4","7":"JomqvDDntoI"},"כי תצא":{"1":"2AYgxLwb4yU","2":"i3qE5VqS0-M","3":"izhBmHVCKBE","4":"J50yFw5COZU","5":"KFwp62b9GWA","6":"Z_aa5d8ZORI","7":"6xMWy1tDiNk"},"שופטים":{"1":"gcZj6QQtuK4","2":"VKSSyh6SpJs","3":"tZAHVZ2QfC0","4":"58bKEK-hIz0","5":"yeqi3nVn-BU","6":"lGMotwcvvH4","7":"z8qDF3qPB88"},"ראה":{"1":"-_OMsBqrj8Q","2":"WchCJaaF6vE","3":"do92aVQ6cew","4":"iHKD_nEmGdk","5":"iYwqsjx8mVE","6":"j7uPV7xwtMM","7":"p5owef5LSQI"},"ואתחנן":{"1":"kGSsqFlWtPk","2":"ldZ5n_mfacQ","3":"xYdDQ2BcQyw","5":"d_hEdgmOYjE","6":"E1pTGAYiUuc","7":"YCPkSdCv0Os"},"מטות":{"1":"GcZiC07fQoo","2":"CiatJHnZdQM","3":"3lnIh-j7MdA","4":"lq8iAtlwBZs","5":"auDm5Wamfq8","6":"rdDY09q9pDw","7":"hUvhvhzHM8Q"},"קרח":{"1":"S3VkC-uOhlA","2":"YjMgo20XN_k","3":"UErsC2C4XIU","4":"ow6TrAwkiYY","5":"iadUNirn5to","6":"uTPlR8uSIfA","7":"qU5__6Ty5oQ","h":"JqWdum7EE-k"},"בחוקותי":{"1":"Z74e1uSqTZE","2":"JUMh-Fg-GBc","3":"94al8f80kIo","4":"HFnjVsMqj9k","5":"mPU4kMl5ERU","6":"zF3AcSXJU1Q","7":"J2915Mw2fhE"},"בהר":{"1":"EMzUrx_jvLI","2":"es4-Rl2xols","3":"R9G5cn5uNzE","4":"Ih_tntE9rNU","5":"fsQUKKbjUBc","6":"5AKRmLwNyrU","7":"vpZ4MKB40_c"},"אמור":{"1":"Aij1G1YEUXU","2":"-5T0dQbq8F8","3":"ho2govAZEhM","4":"MQLwwyHntv4","5":"tqmtdsAFv8U","6":"Icx9K1GXGlA","7":"rS_H8QfmAJw","h":"jD07I5DPsZc"},"אחרי מות":{"1":"mhUvCJy_hNM","2":"34WQ-3w_lCQ","3":"BTTarcaG8sw","4":"gEBp-gMoa4c","5":"C6hgaSsZwsA","6":"dzlPvQ3TZ44","7":"Fs10BX2G9E4","h":"lmwFOOLv1m4"},"קדושים":{"1":"JgwgZ8sCgQQ","2":"_ke2hyyszjY","3":"dkw4_3Q1FHc","4":"eY_DuelsRT0","5":"xMEUWZVy_wA","6":"1wI3eHfWzXI","7":"WcfmT82Y0k8","h":"cpU8Pyi100k"},"מצורע":{"1":"R6huLYvqEFo","2":"CQwHC68CMfk","3":"V5vKqz2ysVw","4":"gL2LErXqVjQ","5":"Z7uzwHE6g7o","6":"KKm2fkGZl00","7":"_aFfFbh1xTE"},"תזריע":{"1":"PUXIvUpxYA4","2":"4JEPRmqM5Ds","3":"yRFK18kpaR4","4":"iTfO-Fv0UmY","5":"6CEwgqnhQUc","6":"In174pWLiiM","7":"rDVK3fhIJ0w"},"שמיני":{"1":"KU0dCz5iG_k","2":"j_BTMy_oxe0","3":"HhsR8P1nRBU","4":"RR8WW5oCRR4","5":"Owz9aUCeol0","7":"QvD1z8f6rk0"},"צו":{"1":"slUZ8V19tS8","2":"DosaPeh_B5k","3":"0zYpW7Y_X-Y","4":"s9bryH13OV4","5":"zgZD0ybSPjM","7":"nq6xAlqLByo"},"ויקרא":{"1":"00LKb3NQ9mw","2":"saODacO09r8","3":"uDMx6Q0_wMs","4":"xl9DJdefDAM","5":"2pydgspUwyo","7":"RCshwKVnnFg"},"תצוה":{"1":"_rOKysj8pz4","2":"XqlYHt3oKZQ","3":"OmL6DqsZhr0","4":"hG4oZJBuzes","5":"_FaC34FyL4w","7":"HMOwf7_1Bwc"},"תרומה":{"1":"3Pk2bGUwPBM","2":"UL09J3BUh8o","3":"eEO8M_1wPFA","4":"Nfhm-LnfGec","5":"Kc3uGRBvrVo","7":"fbOFgDT3Q6A"},"משפטים":{"1":"eHdkEvUGgZo","2":"Ig8wIK0kUGE","3":"KSFTeqcGzBE","4":"MhjC7rhuAtk","5":"y_yKAqZGFn4","7":"7UUqbM1dzLw"},"יתרו":{"1":"rbUjBYSfxn4","2":"arXIZAuBc98","3":"g368cbxjKe0","4":"B315Ekg7rDM","5":"p_3_cdZX8iA","7":"uKJYGOZglOg"},"בשלח":{"1":"_2rhWUX7zZ4","2":"qd7z1aQBIpg","3":"oFhr0_j9heo","5":"_mamNnIAeB0","7":"FCitR_fSptQ"},"בא":{"1":"3h1p2gxBJP8","2":"T-SEJtiZsIM","3":"MOJASA8N8Mk","4":"mgKcAAMiUvQ","5":"ramHzGFRAXc","7":"NiYzxmGtb64"},"וארא":{"1":"3TyFAK4F1_8","2":"DvOZcvNK57E","3":"O_TO8UAT6QU","4":"EArmtuShlWg","5":"K65B5CdDdqc","6":"X-UCApXkwDs","7":"57_eWPvD53M"},"ויגש":{"1":"qXAn2TaRtaE","2":"jOncaGcDXQ0","3":"Qo6lKYe2n_o","4":"muOWy-i5xQI","5":"6SrXRxY1mwE","6":"OoiJJAnLt-4","7":"ToYq2tIKDtY"},"מקץ":{"1":"40ihOgdE1Ek","2":"be-gVTJRsDQ","3":"xX3DI6SfUnA","4":"35NqUBh03Vc","5":"DgiQJIZRy9U","6":"CoPN9ZQp9o8","7":"9Evg2q5q0ok"},"וישב":{"1":"w-ukIsLHbCw","2":"Rdvj2cmE8ZU","3":"1tCcr9mRtCY","4":"n5t9Pu3JfRA","5":"nAczGSCBna8","6":"K2agPITjC8Y","7":"EieQ3BC1BQs"},"וישלח":{"1":"9VS3YHX7_0k","2":"EBFv2BXUBLg","3":"a45U-ns3GUA","4":"tTY0eYe1zY0","5":"lsTWKP4uVNU","6":"mH4xISwbSo0","7":"juYfH_mPRjQ"},"ויצא":{"1":"_Y17r35JpCg","2":"KKqQaAXEEI8","3":"j-HZe9Uaook","4":"3pFhwevOfnY","5":"kM7JyrT1utw","6":"Pzt8Oz1cOUU","7":"OaB-F-4O0Pk"},"תולדות":{"1":"wO1EtAwNyqU","2":"ohAeLVxZAXs","3":"d17y9HGaILc","4":"9LTiLyMooB4","5":"3peaHc1U0II","6":"CdL-6uoiRts","7":"NF5R5WWRj-I"}};
+const WS_N={'תולדות':'תולדת','אמור':'אמר','בחוקותי':'בחקתי','מצורע':'מצרע','קדושים':'קדשים','בהעלותך':'בהעלתך','שלח לך':'שלח','חוקת':'חקת'},BOOKS=['בראשית','שמות','ויקרא','במדבר','דברים'],BOOK0=[0,12,23,33,43];
+const bookOf=p=>BOOKS[BOOK0.filter(s=>PAR.indexOf(p)>=s).length-1];
+let ST={par:'',k:'1'};
+function openStudy(k){ST={par:parasha(dutySat())||'',k:k||'1'};tab('study')}
+const ytSearch=(p,k)=>'https://www.youtube.com/results?search_query='+encodeURIComponent('שוהם שמחי '+(k==='h'?'הפטרת '+p:ALN[k]+' '+p)+' בתימנית');
+function renderStudy(){
+ const el=$('studyBody'),p=ST.par;if(!p){el.innerHTML='<h2>לימוד הקריאה</h2><p class="empty">אין קריאת פרשה בשבת הקרובה.</p>';return}
+ const vid=!p.includes('-')&&SIMCHI[p]&&SIMCHI[p][ST.k],url=vid?'https://www.youtube.com/watch?v='+vid:ytSearch(p.split('-')[0],ST.k);
+ el.innerHTML=`<h2>לימוד הקריאה · פרשת ${esc(p.replace('-','–'))}</h2>
+  <nav class="chipb" aria-label="בחירת עלייה">${['1','2','3','4','5','6','7','h'].map(k=>`<button aria-pressed="${k===ST.k}" data-stk="${k}">${ALN[k]}</button>`).join('')}</nav>
+  ${vid?`<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(vid)}?rel=0&playsinline=1" title="${esc(ALN[ST.k]+' '+p)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`:'<p class="note">ההקלטה של העלייה הזו לא נמצאה ברשימה. אפשר לחפש אותה ביוטיוב:</p>'}
+  <a class="wa yt-l" href="${esc(url)}" target="_blank" rel="noopener">${vid?'פתיחה ביוטיוב':'חיפוש ההקלטה ביוטיוב'}</a>
+  <p class="note">הקלטות: שוהם שמחי, "קולך בציון" – קריאה בנוסח תימן. ${ST.k==='h'?'המפטיר קורא את סוף הפרשה ואת ההפטרה.':'חלוקת העליות כפי שבהקלטה.'}</p>
+  <h3 style="margin:22px 0 4px">הפרשה עם תרגום (תאג׳)</h3><p class="note" style="margin:0 0 8px">מקרא עם טעמים, ואחרי כל פסוק תרגום אונקלוס כמסורת תימן. מתוך ויקיטקסט.</p>
+  <div id="studyTxt"><p class="empty">טוען את הטקסט…</p></div>`;
+ studyText(p).then(V=>{const t=$('studyTxt');if(!t||ST.par!==p)return;let c='';
+  t.innerHTML=V.map(([ch,v,h,tg])=>(ch!==c?`<div class="vc">פרק ${esc(c=ch)}</div>`:'')+`<p class="vh"><sup>${esc(v)}</sup>${esc(h)}</p>${tg?`<p class="vt">${esc(tg)}</p>`:''}`).join('')})
+ .catch(()=>{const t=$('studyTxt');if(t)t.innerHTML=`<p class="empty">לא הצלחתי לטעון את הטקסט. בדוק חיבור לאינטרנט.</p><a class="glink" href="https://he.wikisource.org/wiki/${encodeURIComponent("תרגום אונקלוס (תאג')/ספר "+bookOf(p.split('-')[0])+'/פרשת '+(WS_N[p.split('-')[0]]||p.split('-')[0]))}" target="_blank" rel="noopener">פתיחה בוויקיטקסט</a>`});
+}
+async function wsGet(page){const r=await fetch('https://he.wikisource.org/w/api.php?action=parse&format=json&origin=*&prop=text&redirects=1&page='+encodeURIComponent(page));const j=await r.json();if(!j.parse)throw new Error('ws');return j.parse.text['*']}
+const htmlText=h=>new DOMParser().parseFromString(h,'text/html').body.textContent;
+async function studyText(p){
+ const ck='mk_st_'+p,hit=LS.get(ck,null);if(hit&&hit.length)return hit;const out=[];
+ for(const q of p.split('-')){const b=bookOf(q),th=await wsGet(`תרגום אונקלוס (תאג')/ספר ${b}/פרשת ${WS_N[q]||q}`);
+  const T=[...htmlText(th).matchAll(/\((בראשית|שמות|ויקרא|במדבר|דברים) ([^,]+), ([^)]+)\) ([^\n]+)/g)],H={};
+  for(const c of[...new Set(T.map(m=>m[2]))]){const parts=(await wsGet(b+' '+c)).split(/<span id="([^"]+)"><\/span>/);
+   for(let i=1;i<parts.length;i+=2){let t=htmlText(parts[i+1].split(/<span style="white-space: nowrap|<span style="float/)[0]).replace(/\s+/g,' ').trim();const e=t.indexOf('׃');if(e>0)t=t.slice(0,e+1);H[parts[i].replace(/&#95;/g,'_')]=t}}
+  T.forEach(m=>out.push([m[2],m[3],H[m[2]+'_'+m[3]]||'',m[4].trim()]))}
+ if(!out.length)throw new Error('empty');
+ Object.keys(localStorage).filter(k=>k.startsWith('mk_st_')).forEach(k=>localStorage.removeItem(k));LS.set(ck,out);return out;
 }
 /* ===== תרומות: גזבר, יו״ר וכרטיס אישי ===== */
 const KN={pledge:'התחייבות',pay:'תשלום',open:'יתרת פתיחה',void:'ביטול'};
@@ -945,7 +1033,7 @@ let cardTok=LS.get('mk_card',''),C=LS.get('mk_cardc',null);
 function takeCardHash(){const m=location.hash.match(/^#c=([a-f0-9]{32})$/);if(!m)return false;if(m[1]!==cardTok)C=null;cardTok=m[1];LS.set('mk_card',cardTok);history.replaceState(null,'','#card');return true}
 async function loadCard(){
  if(!cardTok)return renderCard();
- try{const j=await api({a:'card',tok:cardTok});C={name:j.name,tx:j.tx||[],at:Date.now()};LS.set('mk_cardc',C)}
+ try{const j=await api({a:'card',tok:cardTok,dev:me.id});C={name:j.name,tx:j.tx||[],at:Date.now()};LS.set('mk_cardc',C);if(j.id)LS.set('mk_mid',j.id)}
  catch(e){if(e.message==='card'){cardTok='';C=null;LS.set('mk_card','');LS.set('mk_cardc',null);toast('הקישור האישי כבר לא בתוקף')}else toast('אין חיבור. מוצג מידע אחרון.')}
  renderCard();renderHome();
 }
@@ -971,7 +1059,7 @@ function renderCard(){
 
 /* ===== הפעלה ===== */
 const cache=LS.get('mk_cache',null);if(cache&&cache.cfg){S=cache}
-const fromCard=takeCardHash();
+const fromCard=takeCardHash();takeKibHash();
 if(demo&&!cardTok){try{cardTok=demoFin({a:'fin',pin:'111111'}).members[0].tok;LS.set('mk_card',cardTok)}catch(e){}} // הדגמה: כרטיס לדוגמה במסך הבית
 renderAll();updDot();initPush();tab(fromCard?'card':location.hash.slice(1));
 if(cardTok&&!fromCard)loadCard();
