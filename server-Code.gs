@@ -179,7 +179,7 @@ function doPost(e) {
     if (b.a === 'kib') {
       const d = String(b.d || '');
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out_({ok: false, err: 'bad'});
-      const rows = x => (Array.isArray(x) ? x : []).slice(0, 15)
+      const rows = x => (Array.isArray(x) ? x : []).slice(0, 20)
         .map(r => ({l: clip_(String((r || {}).l || '').trim(), 24), p: clip_(String((r || {}).p || '').trim(), 40)})).filter(r => r.l || r.p);
       const v = {a: rows(b.al), h: rows(b.hz), n: clip_(String(b.n || '').trim(), 300), at: Date.now()};
       const old = kib_(), lim = Utilities.formatDate(new Date(Date.now() - 2 * 864e5), TZ, 'yyyy-MM-dd'), o = {};
