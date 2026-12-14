@@ -207,7 +207,7 @@ function doPost(e) {
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out_({ok: false, err: 'bad'});
       const old = kib_(), prev = old[d] || {a: [], h: []}, mids = {}, fresh = [];
       members_().forEach(m => { mids[m.id] = 1; });
-      const rows = (x, sec) => (Array.isArray(x) ? x : []).slice(0, 15).map(r => {
+      const rows = (x, sec) => (Array.isArray(x) ? x : []).slice(0, 20).map(r => {
         r = r || {};
         const o = {l: clip_(String(r.l || '').trim(), 24), p: clip_(String(r.p || '').trim(), 40)};
         const m = String(r.m || ''); if (o.p && mids[m]) o.m = m;
