@@ -751,8 +751,11 @@ const KIB_A=['כהן','לוי','שלישי','רביעי','חמישי','שישי'
 const kibOf=d=>(S.kib||{})[d],kibNamed=xs=>(xs||[]).filter(r=>r.p&&String(r.p).trim());
 let KX={mems:[],kibFull:{}};
 /* עלייה ← מפתח הקלטה: 1–7 לפי הסדר, h = מפטיר (הפטרה) */
-const ALK={'כהן':'1','ראשון':'1','לוי':'2','שני':'2','שלישי':'3','רביעי':'4','חמישי':'5','שישי':'6','שביעי':'7','מפטיר':'h','הפטרה':'h'},ALN={'1':'ראשון','2':'שני','3':'שלישי','4':'רביעי','5':'חמישי','6':'שישי','7':'שביעי','h':'מפטיר'};
+const ALK={'כהן':'1','ראשון':'1','לוי':'2','שני':'2','שלישי':'3','רביעי':'4','חמישי':'5','שישי':'6','שביעי':'7','מפטיר':'h','הפטרה':'h','תרגום הפטרה':'h'},ALN={'1':'ראשון','2':'שני','3':'שלישי','4':'רביעי','5':'חמישי','6':'שישי','7':'שביעי','h':'מפטיר'};
 const kibCodes=()=>LS.get('mk_kibc',[]),myMid=()=>LS.get('mk_mid','');
+/* מפתח ההקלטה לשורה; "תרגום" שייך לעלייה שלפניו */
+function alKey(xs,i){for(let j=i;j>=0;j--){const l=String((xs[j]||{}).l||'').trim();if(ALK[l])return ALK[l];if(l!=='תרגום')return''}return''}
+const kibRole=(s,l)=>s==='h'?'חזן':String(l).trim()==='תרגום'?'קריאת התרגום':'עלייה לתורה';
 /** השיבוצים שלי לשבת: לפי מזהה המתפלל (מהכרטיס האישי) או קוד שיבוץ שהגיע בקישור */
 function myKib(d){const w=kibOf(d),out=[],cc=kibCodes(),mid=myMid();if(!w)return out;
  for(const s of['a','h'])(w[s]||[]).forEach((r,i)=>{if(r.p&&((mid&&r.m===mid)||cc.some(x=>x.d===d&&x.s===s&&x.i===i&&x.p===r.p)))out.push({s,i,r})});return out}
@@ -761,9 +764,9 @@ function renderKib(){
  if(!k||(!a.length&&!h.length&&!k.n)){w.innerHTML='';return}
  const nm=r=>r.st==='no'?`<b><s>${esc(r.p)}</s></b>`:`<b>${esc(r.p)}${r.st==='ok'?' <span class="ok">✓</span>':''}</b>`;
  const L=(t,xs)=>xs.length?`<div class="kib"><h3>${t}</h3><div class="g">${xs.map(r=>`<div><span>${esc(r.l)}</span>${nm(r)}</div>`).join('')}</div></div>`:'';
- const mine=myKib(d);
- const my=mine.length?`<div class="card hl mykib"><h3 style="margin:0 0 4px;font-size:19px">השיבוץ שלך</h3>${mine.map(({s,i,r})=>{const ak=s==='a'&&ALK[r.l];
-  return`<div class="mk"><b>${esc(r.l)}</b> <span class="note">· ${s==='a'?'עלייה לתורה':'חזן'}</span>
+ const mine=myKib(d),ka=(k&&k.a)||[];
+ const my=mine.length?`<div class="card hl mykib"><h3 style="margin:0 0 4px;font-size:19px">השיבוץ שלך</h3>${mine.map(({s,i,r})=>{const ak=s==='a'&&alKey(ka,i);
+  return`<div class="mk"><b>${esc(r.l)}</b> <span class="note">· ${kibRole(s,r.l)}</span>
    <div class="note" style="margin:2px 0 8px">${r.st==='ok'?'✓ אישרת. תודה!':r.st==='no'?'✗ הודעת לגבאי שלא תהיה':'הגבאי מחכה לאישור שלך'}</div>
    <div class="acts">${r.st!=='ok'?`<button class="pri" data-kst="ok" data-ks2="${s}" data-ki2="${i}">✓ אהיה</button>`:''}${r.st!=='no'?`<button data-kst="no" data-ks2="${s}" data-ki2="${i}">לא אהיה בשבת</button>`:''}${ak?`<button data-study="${ak}">▶ הקלטה ולימוד</button>`:''}</div></div>`}).join('')}</div>`:'';
  w.innerHTML=`<h2>עולים לתורה וחזנים</h2><p class="note" style="margin:-8px 0 10px">שבת ${esc(parasha(sat)||'')} · ${esc(heb(sat))}</p>${my}<div class="card hl">${L('עולים לתורה',a)}${L('חזנים',h)}${k.n?`<p class="kn">${esc(k.n)}</p>`:''}${parasha(sat)?'<button class="glink" style="margin-top:14px" data-study="1">📖 לימוד הקריאה: הקלטות ותרגום</button>':''}</div>`;
@@ -803,8 +806,8 @@ function renderKibEd(){
  el.oninput=e=>{const t=e.target,s=t.dataset.ks;kibDirty=true;if(s){const r=kibE[s][+t.dataset.ki];r[t.dataset.kf]=t.value;if(t.dataset.kf==='p'){const mm=(KX.mems||[]).find(x=>x.name===t.value.trim());r.m=mm?mm.id:''}}else if(t.id==='kibN')kibE.n=t.value};
 }
 function kibWa(s,i){
- const sv=kibSaved(s,i);if(!sv||!sv.c)return;const sat=kibSats().find(x=>key(x)===kibD)||dutySat(),mm=(KX.mems||[]).find(x=>x.id===sv.m),ak=s==='a'&&ALK[sv.l];
- const t=`שלום ${sv.p},\nשובצת ל*${sv.l}* ${s==='a'?'(עלייה לתורה)':'(חזן)'} בשבת ${parasha(sat)||''}, ${heb(sat)}.\nלאישור, או אם לא תהיה בשבת:\n${location.origin+location.pathname}#k=${kibD}.${s}${i}.${sv.c}`+(ak?'\n\nבקישור יש גם הקלטה של העלייה בנוסח תימן ואת הפרשה עם התרגום, ללימוד והכנה.':'');
+ const sv=kibSaved(s,i);if(!sv||!sv.c)return;const sat=kibSats().find(x=>key(x)===kibD)||dutySat(),mm=(KX.mems||[]).find(x=>x.id===sv.m),ak=s==='a'&&alKey(kibE.a,i);
+ const t=`שלום ${sv.p},\nשובצת ל*${sv.l}* (${kibRole(s,sv.l)}) בשבת ${parasha(sat)||''}, ${heb(sat)}.\nלאישור, או אם לא תהיה בשבת:\n${location.origin+location.pathname}#k=${kibD}.${s}${i}.${sv.c}`+(ak?'\n\nבקישור יש גם הקלטה של העלייה בנוסח תימן ואת הפרשה עם התרגום, ללימוד והכנה.':'');
  window.open('https://wa.me/'+(mm&&mm.phone?waNum(mm.phone):'')+'?text='+encodeURIComponent(t),'_blank','noopener');
 }
 function kibText(){
