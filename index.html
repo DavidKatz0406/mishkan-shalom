@@ -103,7 +103,15 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .kib .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
 .kib .g div{padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
 .kib span{display:block;font-size:13px;color:var(--mute)}.kib .ok{display:inline;color:var(--ok);font-size:inherit}
-.mykib{margin-bottom:12px}.mk+.mk{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mk .acts{display:flex;gap:8px;flex-wrap:wrap}.mk .acts button{min-height:44px}.kib b{display:block;overflow-wrap:anywhere}.kn{margin:12px 0 0;white-space:pre-wrap}
+.mykib{margin-bottom:12px}.mk+.mk{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mk .acts{display:flex;gap:8px;flex-wrap:wrap}.mk .acts button{min-height:44px}.kib b{display:block;overflow-wrap:anywhere}
+.cb{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;font-size:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-weight:600;text-decoration:none}.cb.pri{background:var(--char);color:var(--gold);border-color:var(--char)}.cwa{background:#25d366;color:#0b3d22;border-color:#25d366}
+.ksl{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--line)}.card>.ksl:first-child,.kh+.ksl{border-top:0}.ksl>span{font-size:13px;color:var(--mute)}.ksl small{font-weight:400}.ksl .free{color:var(--mute);font-weight:600}.ksl>.cb{justify-self:start;margin-top:6px}
+.ksat{margin-bottom:12px}.ksat .kh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:4px}.ksat .kh b{font-size:18px}.kn2{margin-top:8px}
+.yzl>div{padding:8px 0;border-bottom:1px solid var(--line)}.yzl>div:last-child{border-bottom:0}.yzl span{display:block;font-size:13px;color:var(--mute)}.yzl small{display:block}.yzl h3{font-size:16px;margin:14px 0 2px;color:var(--mute)}
+.yr{display:flex;justify-content:space-between;align-items:center;gap:10px}.yr small{display:block}.ksl .yr{padding:4px 0}.yr>div:first-child{min-width:0;overflow-wrap:anywhere}.yr .acts{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.yzk{margin:4px 0 8px;border-color:var(--gold)}.gone{text-decoration:line-through;opacity:.6}
+.kinfo{margin-bottom:12px}.kinfo summary{font-weight:700;cursor:pointer;min-height:28px}.kinfo p{white-space:pre-wrap;margin:8px 0 0}
+.shi{margin-bottom:10px}.shi b{display:block;font-size:18px}.ch{font-size:18px;margin:18px 0 8px}.msg.err{color:var(--bad)}.kn{margin:12px 0 0;white-space:pre-wrap}
 </style>
   <div class="wrap">
     <div class="sect"><h2>היום בבית הכנסת</h2><div class="strip" id="today"></div></div>
@@ -111,6 +119,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
     <div class="sect" id="pushWrap" hidden></div>
     <div class="sect" id="shabWrap"></div>
     <div class="sect" id="kibWrap"></div>
+    <div class="sect" id="comWrap"></div>
     <div class="sect" id="dutyWrap"></div>
     <div class="sect" id="lastAnn"></div>
   </div>
@@ -203,6 +212,14 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
   <div class="form" id="kibEd"></div>
   <h3>תורנויות שבת</h3>
   <div class="form" id="dutyEd"></div>
+  <h3>אזכרות</h3>
+  <div id="yzEd"></div>
+  <h3>שיעורים</h3>
+  <div class="form" id="shiEd"></div>
+  <h3>אלפון</h3>
+  <div id="alfEd"></div>
+  <h3>קידושים וסעודה שלישית</h3>
+  <button type="button" id="toKid">ניהול הקידושים והסעודה השלישית</button>
   <h3>הודעה חדשה</h3>
   <form class="form" id="annForm">
     <input type="text" id="annT" placeholder="כותרת" maxlength="80" required>
@@ -260,13 +277,21 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 <section class="view" id="v-card"><div class="wrap" style="padding-top:20px">
   <div id="cardBody"></div>
 </div></section>
+<section class="view" id="v-com"><div class="wrap" style="padding-top:20px">
+  <h2>קהילה</h2>
+  <div id="comBody"></div>
+</div></section>
+<section class="view" id="v-kid"><div class="wrap" style="padding-top:20px">
+  <div class="fhead"><h2>קידושים וסעודה שלישית</h2><button class="sm" id="kidOut">יציאה</button></div>
+  <div id="kidBody"></div>
+</div></section>
 <section class="view" id="v-study"><div class="wrap" style="padding-top:20px">
   <div id="studyBody"></div>
   <button class="glink" data-tabgo="home">חזרה למסך הבית</button>
 </div></section>
 
 <style>
-.nav{position:fixed;inset:auto 0 0 0;background:var(--char);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+.nav{position:fixed;inset:auto 0 0 0;background:var(--char);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
 .nav button{background:transparent;border:0;color:#a9a6a0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:56px;padding:4px}
 .nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav button[aria-current=page]{color:var(--gold)}
@@ -291,6 +316,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
   <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z"/><path d="M10 20v-6h4v6"/></svg>בית</button>
   <button data-tab="prayers"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>תפילות</button>
   <button data-tab="zmanim"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v2M4.9 6.9l1.4 1.4M19.1 6.9l-1.4 1.4M2 17h20M5 21h14"/></svg>זמנים</button>
+  <button data-tab="com"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>קהילה</button>
   <button data-tab="news"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>הודעות<i class="dot" id="newsDot" hidden></i></button>
 </nav>
 <div class="sheet" id="sheet"><div class="card" id="sheetBody"></div></div>
@@ -450,7 +476,7 @@ function renderHome(){
  if(yt){const ze=zm(yt.erev),zx=zm(yt.end),late=yomTov(yt.erev);ytH=`<div class="card hl" style="margin-bottom:12px"><h2 style="margin:0">${esc(yt.name)}</h2><div class="shab"><div>הדלקת נרות${late?' (אחרי צאה״כ)':''}<b>${hm(late?ze.tzeit:ze.candle)}</b></div><div>צאת החג<b>${hm(zx.tzeit)}</b></div></div></div>`}
  $('shabWrap').innerHTML=ytH+`<div class="card hl"><h2 style="margin:0">שבת${par?' '+esc(par):''}</h2><div class="shab"><div>הדלקת נרות<b>${hm(zf.candle)}</b></div><div>יציאת השבת<b>${hm(zs.tzeit)}</b></div></div></div>`;
  const cw=$('cardWrap');cw.hidden=false;if(!cardTok)cw.innerHTML='<button class="glink" id="linkCard">יש לך קישור לכרטיס התרומות? חיבור לאפליקציה</button>';else{const b=C?C.tx.reduce((s,t)=>s+t.cr-t.dr,0):0;cw.innerHTML=`<button class="card mrow" id="myCard"><div><b>הכרטיס שלי</b><div class="note">תרומות, תשלומים וקבלות</div></div><span class="${balCls(b)}">${C?balTxt(b):'…'}</span></button>`}
- renderKib();renderDuty();
+ renderKib();renderComHome();renderDuty();
  const an=S.ann[0];$('lastAnn').innerHTML=an?`<h2>הודעה אחרונה</h2><div class="card hl"><h3 style="font-size:20px">${esc(an.title)}${+an.at>seen()?'<span class="new">חדש</span>':''}</h3>${an.body?`<p style="margin:6px 0 0;white-space:pre-wrap">${esc(an.body)}</p>`:''}</div>`:'';
 }
 function renderPrayers(){
@@ -490,7 +516,7 @@ function renderNews(){
  $('anns').innerHTML=S.ann.length?S.ann.map(d=>`<article class="card an hl"><h3>${esc(d.title)}${+d.at>seenAtOpen?'<span class="new">חדש</span>':''}</h3>${d.body?`<p>${esc(d.body)}</p>`:''}<div class="meta"><span>${d.at?esc(new Date(+d.at).toLocaleDateString('he-IL',{timeZone:TZ,day:'numeric',month:'long'})):''}</span>${pin?`<button data-del="${esc(d.id)}">מחיקה</button>`:''}</div></article>`).join(''):'<p class="empty">אין הודעות כרגע.</p>';
 }
 function renderDesk(){
- if(!pin)return;$('toFin').hidden=!isA();renderKibEd();renderDutyEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
+ if(!pin)return;$('toFin').hidden=!isA();renderKibEd();renderDutyEd();renderYzEd();renderShiEd();renderAlfEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
  $('parasha').value=(S.cfg&&S.cfg.parasha)||'';$('candle').value=S.cfg&&S.cfg.candle!=null?S.cfg.candle:20;
  $('edList').innerHTML=draft.map((p,i)=>`<div class="card ed" data-i="${i}">
   <div class="r"><input type="text" data-f="name" value="${esc(p.name)}" aria-label="שם התפילה"><button data-rm="${i}" aria-label="מחיקה">✕</button></div>
@@ -498,7 +524,7 @@ function renderDesk(){
   <div class="r"><select data-f="mode"><option value="fix" ${p.rel?'':'selected'}>שעה קבועה</option><option value="rel" ${p.rel?'selected':''}>לפי זמן היום</option></select>
   ${p.rel?`<input type="number" class="off" data-f="off" value="${esc(p.off||0)}" aria-label="דקות"><select data-f="rel">${Object.entries(REL).map(([k,v])=>`<option value="${k}" ${p.rel===k?'selected':''}>${v}</option>`).join('')}</select><span class="note">מינוס = לפני</span>`:`<input type="time" data-f="t" value="${esc(p.t||'06:00')}">`}</div></div>`).join('')||'<p class="empty">אין תפילות.</p>';
 }
-function renderAll(){renderHome();renderPrayers();renderZmanim();renderNews()}
+function renderAll(){renderHome();renderPrayers();renderZmanim();renderNews();if(cur==='com'&&!$('comBody').contains(document.activeElement)&&!$('sheet').classList.contains('on'))renderCom()}
 
 /* ===== שרת ===== */
 const demo=!API_URL;$('demo').hidden=!demo;
@@ -536,10 +562,11 @@ function demoFin(b){
 }
 async function api(body){
  if(demo&&body&&['card','who','fin','mem','delmem','tx','void','rcpt','retok'].includes(body.a)){
-  if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':body.pin==='333333'?'admin':'gabbai'};
+  if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':body.pin==='333333'?'admin':body.pin==='777777'?'kid':'gabbai'};
   return demoFin(JSON.parse(JSON.stringify(body)));
  }
- if(demo){const d=demoLoad();
+ if(demo){const d=demoComInit(demoLoad());
+  if(body&&['yzme','yz','yzx','kidv','kid','kidx','shi','alfon','alfx','alfh'].includes(body.a)){const x=demoCom(d,JSON.parse(JSON.stringify(body)));LS.set('mk_demo',d);return{ok:true,...d,kid:demoKidPub(d),...x}}
   if(body){if(body.a==='rsvp'){d.att=d.att.filter(r=>!(r.k===body.k&&r.d===body.d));if(body.c>0)d.att.push({k:body.k,d:body.d,n:body.n,c:body.c})}
    else if(body.a==='cfg')d.cfg=body.cfg;else if(body.a==='ann')d.ann.unshift({id:'a'+Date.now(),title:body.title,body:body.body,at:Date.now()});
    else if(body.a==='delann')d.ann=d.ann.filter(x=>x.id!==body.id);
@@ -547,12 +574,12 @@ async function api(body){
    else if(body.a==='kibme'){const w=(d.kib||{})[body.d],r=w&&w[body.s]&&w[body.s][body.i];if(!r||!r.p)throw new Error('bad');const fm=(LS.get('mk_demo_fin',{members:[]}).members||[]).find(m=>m.tok===body.tok);if(!(body.c&&body.c===r.c)&&!(fm&&fm.id===r.m))throw new Error('kib');if(body.st)r.st=body.st;LS.set('mk_demo',d);return{ok:true,...d,row:{l:r.l,p:r.p,st:r.st||''}}}
    else if(body.a==='kibx')return{ok:true,...d,kibFull:d.kib||{},mems:demoMems()}
    else if(body.a==='duty'){d.duty=d.duty||demoDuty();d.duty.rows=d.duty.rows.filter(r=>r.m!==body.m);for(const[r,v]of Object.entries(body.as||{}))if(v.p||v.b)d.duty.rows.push({m:body.m,r,p:v.p,b:v.b})}LS.set('mk_demo',d)}
-  return{ok:true,...d,...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems()}:{})};
+  return{ok:true,...d,kid:demoKidPub(d),...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems()}:{})};
  }
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -572,18 +599,19 @@ async function rsvp(k,c){
  busy=true;try{apply(await api({a:'rsvp',k,d:me.id,n:me.name,c}))}catch(e){toast('השמירה נכשלה, נסה שוב')}finally{busy=false}
 }
 function tab(t){
- if(!['home','prayers','zmanim','news','desk','fin','card','study'].includes(t))t='home';
- if(t==='desk'&&!pin)t='news';if(t==='fin'&&!fin)t='news';
- const nt=t==='desk'||t==='fin'?'news':t==='card'||t==='study'?'home':t;
+ if(!['home','prayers','zmanim','news','desk','fin','card','study','com','kid'].includes(t))t='home';
+ if(t==='desk'&&!pin)t='news';if(t==='fin'&&!fin)t='news';if(t==='kid'&&!kidPin())t='news';
+ const nt=t==='desk'||t==='fin'||t==='kid'?'news':t==='card'||t==='study'?'home':t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===nt?'page':'false'));
- cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;renderDesk();kibxLoad()}if(t==='study')renderStudy();
+ cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
  if(t==='fin'){renderFin();finLoad()}if(t==='card'){renderCard();loadCard()}window.scrollTo(0,0);
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.close!=null)return closeSheet();
+ if(comClick(b,d))return;
  if(d.tab)return tab(d.tab);
  if(d.go){const c=cnt(d.go).mine;return rsvp(d.go,c?0:1)}
  if(d.inc){const c=cnt(d.inc).mine;return rsvp(d.inc,Math.max(1,Math.min(9,c+(+d.d))))}
@@ -594,10 +622,11 @@ document.addEventListener('click',e=>{
  if(b.id==='addPr'){draft.push({id:'p'+Date.now().toString(36),name:'תפילה חדשה',days:[0,1,2,3,4],t:'07:00'});return renderDesk()}
  if(b.id==='addOne'){draft.push({id:'o'+Date.now().toString(36),name:'תפילה מיוחדת',date:key(today()),t:'08:00'});return renderDesk()}
  if(b.id==='openDesk'){
-  if(pin)return tab('desk');if(fin)return tab('fin');
-  sheet(`<h3>כניסת בעלי תפקיד</h3><p class="note">גבאי, גזבר או יו״ר העמותה – כל אחד עם הקוד שלו.</p><form id="pinF"><input id="pinI" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`);
+  if(pin)return tab('desk');if(fin)return tab('fin');if(kpin)return tab('kid');
+  sheet(`<h3>כניסת בעלי תפקיד</h3><p class="note">גבאי, גזבר, יו״ר או אחראי קידושים – כל אחד עם הקוד שלו.</p><form id="pinF"><input id="pinI" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד" required><div class="r"><button type="button" data-close>ביטול</button><button class="pri">כניסה</button></div><p class="note" id="pinM"></p></form>`);
   $('pinF').onsubmit=async ev=>{ev.preventDefault();const v=$('pinI').value.trim();
    try{const j=await api({a:'who',pin:v,dev:me.id}),role=j.role||'gabbai';closeSheet();
+    if(role==='kid'){kpin=v;try{sessionStorage.setItem('mk_kpin',v)}catch(x){}return tab('kid')}
     if(role==='gabbai'||role==='admin'){pin=v;try{sessionStorage.setItem('mk_pin',v)}catch(x){}renderNews()}
     if(role==='gabbai')tab('desk')
     else{fin={pin:v,role};try{sessionStorage.setItem('mk_fin',JSON.stringify(fin))}catch(x){}fsub=role==='chair'?'mem':'entry';tab('fin')}
@@ -798,6 +827,7 @@ function renderKibEd(){
  el.innerHTML=`<datalist id="kibMl">${(KX.mems||[]).map(m=>`<option value="${esc(m.name)}">`).join('')}</datalist><select id="kibDs" aria-label="שבת">${ss.map(x=>`<option value="${key(x)}" ${key(x)===kibD?'selected':''}>שבת ${esc(parasha(x)||'')} · ${x[2]}/${x[1]}${kibOf(key(x))?' ✓':''}</option>`).join('')}</select>
   <div class="card ed"><b>עולים לתורה</b>${R('a',kibE.a)}<button type="button" data-kadd="a">+ שורה</button></div>
   <div class="card ed"><b>חזנים</b>${R('h',kibE.h)}<button type="button" data-kadd="h">+ שורה</button></div>
+  ${kibYzHtml()}
   <textarea id="kibN" rows="2" maxlength="300" placeholder="הערה (לא חובה): בר מצווה, חתן, אורח…">${esc(kibE.n)}</textarea>
   <label class="chk"><input type="checkbox" id="kibPush" checked> שליחת התראה לטלפונים (המשובצים מקבלים התראה אישית)</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="saveKib">${has?'עדכון':'פרסום'}</button><button id="waKib">שיתוף בוואטסאפ</button></div><div class="msg" id="kibMsg"></div>
@@ -851,6 +881,187 @@ async function studyText(p){
  if(!out.length)throw new Error('empty');
  Object.keys(localStorage).filter(k=>k.startsWith('mk_st_')).forEach(k=>localStorage.removeItem(k));LS.set(ck,out);return out;
 }
+/* ===== קהילה: שיעורים, קידושים וסעודה שלישית, אזכרות, אלפון ===== */
+const HM=['תשרי','חשון','כסלו','טבת','שבט','אדר','אדר א','אדר ב','ניסן','אייר','סיון','תמוז','אב','אלול'];
+const HEBM={Tishri:'תשרי',Heshvan:'חשון',Kislev:'כסלו',Tevet:'טבת',Shevat:'שבט',Adar:'אדר','Adar I':'אדר א','Adar II':'אדר ב',Nisan:'ניסן',Iyar:'אייר',Sivan:'סיון',Tamuz:'תמוז',Av:'אב',Elul:'אלול'};
+const yzDate=y=>gem(+y.d)+' '+y.mo,yzRelT=y=>[y.rel,y.fam].filter(Boolean).join(' של ');
+/* אילו אזכרות נופלות בתאריך: "אדר" בשנה מעוברת = אדר ב; אדר א/ב בשנה רגילה = אדר; יום ל׳ בחודש של 29 יום = א׳ בחודש הבא */
+const DK=new Map();
+function dayKeys(a){const k=key(a);if(DK.has(k))return DK.get(k);const h=hebP(a),m=HEBM[h.m]||'',o=[m+'|'+h.d];
+ if(m==='אדר ב')o.push('אדר|'+h.d);if(m==='אדר')o.push('אדר א|'+h.d,'אדר ב|'+h.d);
+ if(h.d===1){const p=hebP(addD(a,-1)),pm=HEBM[p.m]||'';if(p.d===29){o.push(pm+'|30');if(pm==='אדר')o.push('אדר א|30','אדר ב|30');if(pm==='אדר ב')o.push('אדר|30')}}
+ DK.set(k,o);return o}
+function yzUp(list,from,n){const I=new Map(),out=[];for(const y of list||[]){const k=y.mo+'|'+y.d;if(!I.has(k))I.set(k,[]);I.get(k).push(y)}
+ if(!I.size)return out;for(let i=0;i<n;i++){const a=addD(from,i);for(const k of dayKeys(a))for(const y of I.get(k)||[])out.push({a,y})}return out}
+function yzNextMap(){const m=new Map(),t=today();for(let i=0;i<385;i++)for(const k of dayKeys(addD(t,i)))if(!m.has(k))m.set(k,i);return m}
+/* שבת מברכין: השבת שלפני ראש חודש (לא לפני תשרי) */
+function mevar(sat){if(hebP(sat).d===30)return false;for(let i=1;i<=7;i++){const q=hebP(addD(sat,i));if(q.d===1||q.d===30)return!(q.d===1&&q.m==='Tishri')}return false}
+function nextSats(n){const s=[dutySat()];while(s.length<n)s.push(addD(s[s.length-1],7));return s}
+const kidOf=d=>(S.kid||{})[d]||{k:[],s:[]};
+const KDEF={k:'קידוש שבת מברכין: בשבת שלפני ראש חודש עושים קידוש אחרי תפילת שחרית. אפשר לתרום קידוש שלם, או להשתתף יחד עם עוד משפחה. אפשר לתרום קידוש גם בכל שבת אחרת – לשמחה, לבר מצווה או לעילוי נשמה.\nאיך: לוחצים "אני רוצה לתרום" ליד השבת, ממלאים שם, טלפון ולכבוד מה. אחראי הקידושים מאשר וחוזר אליך לתיאום.',s:'סעודה שלישית: בשבת בין מנחה לערבית. אפשר לממן את הסעודה (אחראי הקידושים מזמין), או להביא בעצמך.'};
+function kslot(xs,label,d,s){const okx=(xs||[]).filter(x=>x.st==='ok'),pend=(xs||[]).length-okx.length,my=LS.get('mk_kidmine',[]).some(m=>m.d===d&&m.s===s);
+ return`<div class="ksl"><span>${label}</span>${okx.length?`<b>${okx.map(x=>esc(x.p||'תורם בעילום שם')+(x.o?` <small>· ${esc(x.o)}</small>`:'')).join('<br>')}</b>`:'<b class="free">עדיין פנוי</b>'}
+  ${my&&!okx.length?'<small class="note">הבקשה שלך התקבלה ✓ אחראי הקידושים יחזור אליך</small>':pend?`<small class="note">${pend>1?pend+' בקשות ממתינות':'בקשה אחת ממתינה'} לאישור</small>`:''}
+  <button class="cb" data-kv="${d}|${s}">${okx.length?'גם אני רוצה להשתתף':'אני רוצה לתרום'}</button></div>`}
+/* כרטיס במסך הבית: קידוש, סעודה שלישית ואזכרות השבוע */
+function renderComHome(){
+ const w=$('comWrap');if(!w)return;const sat=dutySat(),d=key(sat),K=kidOf(d),mv=mevar(sat),up=yzUp(S.yz,today(),8);
+ const hasK=mv||(K.k||[]).some(x=>x.st==='ok');
+ w.innerHTML=`<h2>השבת בקהילה</h2><div class="card hl">${hasK?kslot(K.k,mv?'קידוש שבת מברכין':'קידוש',d,'k'):''}${kslot(K.s,'סעודה שלישית',d,'s')}${K.n?`<p class="note">${esc(K.n)}</p>`:''}
+  ${up.length?`<div class="yzl"><h3>אזכרות השבוע</h3>${up.map(({a,y})=>`<div><span>יום ${DAYN[wday(a)]} · ${esc(heb(a))}</span><b>${esc(y.n)}</b>${yzRelT(y)?`<small class="note">${esc(yzRelT(y))}</small>`:''}</div>`).join('')}</div>`:''}
+  <button class="glink" data-tab="com" style="margin-top:12px">שיעורים, קידושים, אזכרות ואלפון</button></div>`;
+}
+/* מסך "קהילה" */
+let comSub='shi',ALF=null,alfQ='',MYZ=null;
+function renderCom(){
+ const subs=[['shi','שיעורים'],['kid','קידושים'],['yz','אזכרות'],['alf','אלפון']];let h='';
+ if(comSub==='shi'){const L=S.shi||[];h=L.length?L.map(x=>`<div class="card shi"><b>${esc(x.t)}</b>${x.w?`<div>${esc(x.w)}</div>`:''}${x.when||x.wh?`<div class="note">${esc([x.when,x.wh].filter(Boolean).join(' · '))}</div>`:''}${x.n?`<p class="note" style="margin:6px 0 0;white-space:pre-wrap">${esc(x.n)}</p>`:''}</div>`).join(''):'<p class="empty">עדיין לא פורסמו שיעורים. הגבאי מעדכן כאן.</p>'}
+ else if(comSub==='kid'){const inf=S.kinfo||{};h=`<details class="card kinfo"><summary>איך זה עובד?</summary><p>${esc(inf.k||KDEF.k)}</p><p>${esc(inf.s||KDEF.s)}</p></details>`+
+  nextSats(10).map(sat=>{const d=key(sat),K=kidOf(d),mv=mevar(sat);return`<div class="card ksat"><div class="kh"><b>שבת ${esc(parasha(sat)||'')}</b><span class="note">${esc(heb(sat))} · ${sat[2]}/${sat[1]}</span>${mv?'<span class="pill ok">שבת מברכין</span>':''}</div>${kslot(K.k,mv?'קידוש שבת מברכין':'קידוש (לשמחה / לעילוי נשמה)',d,'k')}${kslot(K.s,'סעודה שלישית',d,'s')}${K.n?`<p class="note">${esc(K.n)}</p>`:''}</div>`}).join('')}
+ else if(comSub==='yz'){const up=yzUp(S.yz,today(),31);
+  h=`<h3 class="ch">אזכרות בחודש הקרוב</h3>${up.length?`<div class="card yzl">${up.map(({a,y})=>`<div><span>יום ${DAYN[wday(a)]} · ${esc(heb(a))} · ${a[2]}/${a[1]}</span><b>${esc(y.n)}</b>${yzRelT(y)?`<small class="note">${esc(yzRelT(y))}</small>`:''}</div>`).join('')}</div>`:'<p class="empty">אין אזכרות בחודש הקרוב.</p>'}<h3 class="ch">האזכרות של המשפחה שלי</h3>`;
+  if(!cardTok)h+='<p class="note">כדי להוסיף אזכרות צריך את הקישור האישי שהגזבר שולח בוואטסאפ.</p><button class="pri" id="linkCard2">חיבור הקישור האישי</button>';
+  else if(!MYZ)h+='<p class="empty">טוען…</p>';
+  else h+=(MYZ.length?`<div class="card yzl">${MYZ.map(y=>`<div class="yr"><div><b>${esc(y.n)}</b><small class="note">${esc(yzDate(y))}${y.rel?' · '+esc(y.rel):''}</small></div><button class="cb" data-yme="${esc(y.id)}">עריכה</button></div>`).join('')}</div>`:'<p class="empty">עדיין לא הוספת אזכרות.</p>')+'<button class="pri" data-yme="" style="margin-top:10px">+ הוספת אזכרה</button><p class="note">הגבאי רואה את האזכרות ויכול לשבץ לעלייה בשבת שלפני.</p>'}
+ else{if(!cardTok)h='<p class="note">האלפון פתוח רק למתפללים עם הקישור האישי מהגזבר.</p><button class="pri" id="linkCard2">חיבור הקישור האישי</button>';
+  else if(!ALF)h='<p class="empty">טוען…</p>';
+  else h=`<input type="search" id="alfQ" placeholder="חיפוש שם או טלפון" value="${esc(alfQ)}" aria-label="חיפוש באלפון"><div id="alfList">${alfList()}</div><p class="note">רוצה להוריד את המספר שלך מהאלפון? פנה לגבאי.</p>`}
+ $('comBody').innerHTML=`<nav class="chipb" aria-label="מסכי קהילה">${subs.map(([k,n])=>`<button aria-pressed="${k===comSub}" data-cs="${k}">${n}</button>`).join('')}</nav>${h}`;
+ const q=$('alfQ');if(q)q.oninput=e=>{alfQ=e.target.value;$('alfList').innerHTML=alfList()};
+ if(comSub==='yz'&&cardTok&&!MYZ&&!myzLoad.busy)myzLoad();if(comSub==='alf'&&cardTok&&!ALF&&!alfLoad.busy)alfLoad();
+}
+function alfList(){const q=alfQ.trim(),qd=q.replace(/\D/g,''),L=ALF.filter(m=>!q||m.name.includes(q)||(qd&&m.phone.replace(/\D/g,'').includes(qd)));
+ return L.length?`<div class="card yzl">${L.map(m=>`<div class="yr"><div><b>${esc(m.name)}</b><small class="note" dir="ltr" style="text-align:end">${esc(m.phone||'')}</small></div>${m.phone?`<div class="acts"><a class="cb" href="tel:${esc(m.phone)}">חיוג</a><a class="cb cwa" href="https://wa.me/${waNum(m.phone)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:''}</div>`).join('')}</div>`:'<p class="empty">לא נמצא.</p>'}
+async function alfLoad(){alfLoad.busy=1;try{const j=await api({a:'alfon',tok:cardTok});ALF=j.list||[]}catch(e){ALF=[];if(e.message==='card')toast('הקישור האישי כבר לא בתוקף')}alfLoad.busy=0;if(cur==='com')renderCom()}
+async function myzLoad(){myzLoad.busy=1;try{const j=await api({a:'yzme',tok:cardTok});MYZ=j.mine||[];apply(j)}catch(e){MYZ=[]}myzLoad.busy=0;if(cur==='com')renderCom()}
+/* טופס אזכרה: למתפלל (קרבה) או לגבאי (גם משפחה, מתפלל מהרשימה והערה) */
+function yzForm(y,g,save,del){
+ sheet(`<h3>${y.id?'עריכת אזכרה':'אזכרה חדשה'}</h3><form class="form" id="yzF"><input id="yzN" maxlength="60" placeholder="שם הנפטר (למשל: שלמה בן יחיא)" value="${esc(y.n||'')}" required>
+  <div class="r2"><select id="yzD" aria-label="יום בחודש">${Array.from({length:30},(_,i)=>`<option value="${i+1}" ${+y.d===i+1?'selected':''}>${gem(i+1)}</option>`).join('')}</select><select id="yzM" aria-label="חודש">${HM.map(m=>`<option ${y.mo===m?'selected':''}>${m}</option>`).join('')}</select></div>
+  <details><summary class="note">יודעים רק את התאריך הלועזי?</summary><div class="r2" style="margin-top:6px"><input type="date" id="yzG" aria-label="תאריך לועזי"><label class="chk"><input type="checkbox" id="yzE"> אחרי השקיעה</label></div></details>
+  <input id="yzR" list="yzRl" maxlength="30" placeholder="קרבה (אב, אם, סבא…)" value="${esc(y.rel||'')}"><datalist id="yzRl">${['אב','אם','סב','סבתא','אח','אחות','בעל','אשה','בן','בת','חם','חמות'].map(x=>`<option value="${x}">`).join('')}</datalist>
+  ${g?`<input id="yzFam" maxlength="40" list="kibMl2" placeholder="של מי (שם המתפלל / המשפחה)" value="${esc(y.fam||'')}"><datalist id="kibMl2">${(KX.mems||[]).map(m=>`<option value="${esc(m.name)}">`).join('')}</datalist><input id="yzNote" maxlength="200" placeholder="הערה לגבאי (לא מוצגת)" value="${esc(y.note||'')}">`:''}
+  <div class="msg" id="yzMsg"></div><div class="r">${y.id?'<button type="button" id="yzDel">מחיקה</button>':''}<button type="button" data-close>ביטול</button><button class="pri">שמירה</button></div></form>`);
+ const conv=()=>{const v=$('yzG').value;if(!v)return;let a=v.split('-').map(Number);if($('yzE').checked)a=addD(a,1);const h=hebP(a);$('yzD').value=h.d;$('yzM').value=HEBM[h.m]||'תשרי'};
+ $('yzG').onchange=conv;$('yzE').onchange=conv;
+ const bd=$('yzDel');if(bd)bd.onclick=()=>{if(confirm('למחוק את האזכרה?'))del()};
+ $('yzF').onsubmit=e=>{e.preventDefault();const fam=g?$('yzFam').value.trim():'',mm=g&&(KX.mems||[]).find(m=>m.name===fam);
+  save({n:$('yzN').value.trim(),d:+$('yzD').value,mo:$('yzM').value,rel:$('yzR').value.trim(),...(g?{fam,m:mm?mm.id:(y.m||''),note:$('yzNote').value.trim()}:{})})};
+}
+function yzMine(id){const y=id?(MYZ||[]).find(x=>x.id===id)||{}:{};
+ const go=async o=>{try{const j=await api({a:'yzme',tok:cardTok,id:id||undefined,...o});MYZ=j.mine||[];apply(j);closeSheet();renderCom();toast(o.op==='del'?'נמחק':'נשמר ✓')}catch(e){$('yzMsg').textContent=e.message==='max'?'אפשר עד 15 אזכרות':'השמירה נכשלה'}};
+ yzForm(y,false,o=>go({op:'save',...o}),()=>go({op:'del'}))}
+/* תרומת קידוש / סעודה שלישית */
+function kidForm(d,s){const sat=d.split('-').map(Number);
+ sheet(`<h3>${s==='k'?(mevar(sat)?'תרומת קידוש שבת מברכין':'תרומת קידוש'):'תרומת סעודה שלישית'}</h3><p class="note" style="margin:-8px 0 10px">שבת ${esc(parasha(sat)||'')} · ${esc(heb(sat))}</p>
+ <form class="form" id="kvF"><input id="kvP" maxlength="40" placeholder="שם מלא" value="${esc((C&&C.name)||(me&&me.name)||'')}" required>
+ <input id="kvPh" type="tel" maxlength="15" placeholder="טלפון (רק אחראי הקידושים רואה)" value="${esc(LS.get('mk_ph',''))}" required>
+ <input id="kvO" maxlength="80" placeholder="לכבוד מה? לרגל… / לעילוי נשמת… (לא חובה)">
+ <label class="chk"><input type="radio" name="kvT" value="fund" checked> אני מממן, האחראי מזמין</label>
+ <label class="chk"><input type="radio" name="kvT" value="bring"> אני מביא בעצמי</label>
+ <label class="chk"><input type="checkbox" id="kvA"> בלי להציג את שמי</label>
+ <div class="msg err" id="kvM"></div><div class="r"><button type="button" data-close>ביטול</button><button class="pri" id="kvGo">שליחה</button></div></form>`);
+ $('kvF').onsubmit=async e=>{e.preventDefault();const ph=$('kvPh').value.trim(),bt=$('kvGo');if(ph.replace(/\D/g,'').length<9){$('kvM').textContent='צריך מספר טלפון מלא';return}
+  bt.disabled=true;try{const j=await api({a:'kidv',d,s,p:$('kvP').value.trim(),ph,o:$('kvO').value.trim(),t:document.querySelector('[name=kvT]:checked').value,anon:$('kvA').checked?1:0,dev:me.id,tok:cardTok||undefined});
+   LS.set('mk_ph',ph);LS.set('mk_kidmine',[{d,s},...LS.get('mk_kidmine',[])].slice(0,10));apply(j);closeSheet();if(cur==='com')renderCom();toast('תודה! אחראי הקידושים יחזור אליך')}
+  catch(x){bt.disabled=false;$('kvM').textContent=x.message==='max'?'יש כבר הרבה בקשות לשבת הזו. פנה לאחראי הקידושים':'השליחה נכשלה, נסה שוב'}};
+}
+/* ===== עמדת הגבאי: אזכרות, סנכרון למפטיר, שיעורים, אלפון ===== */
+let YX=null,yzQ='',YW=[],SHE=null,ALX=null;
+async function yzxLoad(){if(demo&&!pin)return;try{const j=await api({a:'yzx',pin});YX=j.yzFull||[];if(j.mems)KX.mems=j.mems;renderYzEd();renderKibEd()}catch(e){}}
+function renderYzEd(){const el=$('yzEd');if(!el)return;if(!YX){el.innerHTML='<p class="empty">טוען…</p>';return}
+ const nx=yzNextMap(),list=YX.filter(y=>!yzQ||(y.n+' '+y.fam+' '+y.rel).includes(yzQ)).map(y=>({y,i:nx.has(y.mo+'|'+y.d)?nx.get(y.mo+'|'+y.d):999})).sort((a,b)=>a.i-b.i);
+ el.innerHTML=`<div class="r2"><input type="search" id="yzQ" placeholder="חיפוש (${YX.length} אזכרות)" value="${esc(yzQ)}" aria-label="חיפוש אזכרה"><button type="button" data-yg="">+ אזכרה</button></div>
+  <div class="card yzl" style="margin-top:8px">${list.slice(0,60).map(({y,i})=>`<div class="yr"><div><b>${esc(y.n)}</b><small class="note">${esc(yzDate(y))}${i===0?' · היום':i<999?' · בעוד '+i+' ימים':''}${yzRelT(y)?' · '+esc(yzRelT(y)):''}${y.src==='מתפלל'?' · נוסף ע״י המשפחה':''}</small></div><button class="cb" data-yg="${esc(y.id)}">עריכה</button></div>`).join('')||'<p class="empty">אין אזכרות.</p>'}</div>${list.length>60?'<p class="note">מוצגות 60 הקרובות. אפשר לחפש.</p>':''}`;
+ $('yzQ').oninput=e=>{yzQ=e.target.value.trim();const p=e.target.selectionStart;renderYzEd();const q=$('yzQ');q.focus();try{q.setSelectionRange(p,p)}catch(x){}};
+}
+function yzGab(id){const y=id?YX.find(x=>x.id===id)||{}:{};
+ const go=async o=>{try{const j=await api({a:'yz',pin,id:id||undefined,...o});YX=j.yzFull||[];apply(j);closeSheet();renderYzEd();renderKibEd();toast(o.op==='del'?'נמחק':'נשמר ✓')}catch(e){$('yzMsg').textContent='השמירה נכשלה'}};
+ yzForm(y,true,o=>go(o),()=>go({op:'del'}))}
+function kibYzHtml(){if(!YX||!kibD)return'';YW=yzUp(YX,kibD.split('-').map(Number),7);if(!YW.length)return'';
+ return`<div class="card yzk"><b>אזכרות בשבוע שאחרי השבת הזו</b><div class="yzl">${YW.map(({a,y},j)=>`<div class="yr"><div>${esc(y.n)}<small class="note">יום ${DAYN[wday(a)]} · ${esc(heb(a))}${yzRelT(y)?' · '+esc(yzRelT(y)):''}</small></div><button type="button" class="cb" data-ymf="${j}">למפטיר</button></div>`).join('')}</div></div>`}
+function kibMaftir(j){const w=YW[j];if(!w)return;const y=w.y,mm=y.m&&(KX.mems||[]).find(x=>x.id===y.m),nm=mm?mm.name:(y.fam||'');
+ let r=kibE.a.find(x=>String(x.l).trim()==='מפטיר');if(!r){r={l:'מפטיר',p:'',m:''};kibE.a.push(r)}r.p=nm;r.m=mm?mm.id:'';kibDirty=true;renderKibEd();
+ toast(nm?'שובץ למפטיר: '+nm+'. לפרסום – "עדכון"':'נוספה שורת מפטיר. הקלד שם');}
+function renderShiEd(){const el=$('shiEd');if(!el)return;if(!SHE)SHE=JSON.parse(JSON.stringify(S.shi||[]));
+ el.innerHTML=SHE.map((x,i)=>`<div class="card ed"><div class="r"><input type="text" data-sh="${i}" data-shf="t" maxlength="60" placeholder="שם השיעור" value="${esc(x.t)}" aria-label="שם השיעור"><button type="button" data-shrm="${i}" aria-label="מחיקת השיעור">✕</button></div>
+  <div class="r2"><input type="text" data-sh="${i}" data-shf="w" maxlength="40" placeholder="מי מעביר" value="${esc(x.w)}" aria-label="מי מעביר"><input type="text" data-sh="${i}" data-shf="when" maxlength="40" placeholder="מתי (שלישי 20:30)" value="${esc(x.when)}" aria-label="מתי"></div>
+  <input type="text" data-sh="${i}" data-shf="wh" maxlength="40" placeholder="איפה" value="${esc(x.wh)}" aria-label="איפה"><input type="text" data-sh="${i}" data-shf="n" maxlength="200" placeholder="הערה (לא חובה)" value="${esc(x.n)}" aria-label="הערה"></div>`).join('')+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="shiAdd">+ שיעור</button><button class="pri" type="button" id="shiSave">שמירה</button></div><div class="msg" id="shiMsg"></div>';
+ el.oninput=e=>{const t=e.target;if(t.dataset.sh!=null)SHE[+t.dataset.sh][t.dataset.shf]=t.value};
+}
+async function shiSave(b){b.disabled=true;try{apply(await api({a:'shi',pin,l:SHE}));SHE=null;renderShiEd();$('shiMsg').textContent='נשמר ✓'}catch(e){$('shiMsg').textContent='השמירה נכשלה';b.disabled=false}}
+function renderAlfEd(){const el=$('alfEd');if(!el)return;if(!ALX){el.innerHTML='<button type="button" id="alfLoad">הצגת האלפון לעריכה</button>';return}
+ el.innerHTML=`<p class="note">"הסרה" מורידה את השם מהאלפון שהמתפללים רואים. ברשימת התרומות הוא נשאר.</p><div class="card yzl">${ALX.map(m=>`<div class="yr"><div><b${m.h?' class="gone"':''}>${esc(m.name)}</b><small class="note">${m.h?'לא מופיע באלפון · ':''}${esc(m.phone||'אין טלפון')}</small></div><button type="button" class="cb" data-alh="${esc(m.id)}" data-alv="${m.h?0:1}">${m.h?'החזרה':'הסרה'}</button></div>`).join('')||'<p class="empty">אין מתפללים.</p>'}</div>`}
+async function alfx(o){try{const j=await api({a:o?'alfh':'alfx',pin,...(o||{})});ALX=j.list||[];renderAlfEd()}catch(e){toast('הטעינה נכשלה')}}
+/* ===== אחראי קידושים (גם הגבאי ומנהל העל) ===== */
+let kpin=null;try{kpin=sessionStorage.getItem('mk_kpin')}catch(e){}
+const kidPin=()=>kpin||pin;let KF=null;
+async function kidLoad(){try{const j=await api({a:'kidx',pin:kidPin()});KF=j.kidFull||[];apply(j);renderKidAdm()}catch(e){toast(e.message==='pin'?'צריך להיכנס שוב':'אין חיבור')}}
+async function kidDo(o,msg){try{const j=await api({a:'kid',pin:kidPin(),...o});KF=j.kidFull||KF;apply(j);renderKidAdm();if(msg)toast(msg)}catch(e){toast('הפעולה נכשלה')}}
+function renderKidAdm(){const el=$('kidBody');if(!el)return;if(!KF){el.innerHTML='<p class="empty">טוען…</p>';return}
+ const pend=KF.filter(r=>r.st==='pend').sort((a,b)=>a.d.localeCompare(b.d));
+ const row=(r,acts)=>`<div class="yr"><div><b>${esc(r.p)}${r.anon?' <small class="note">(בלי להציג שם)</small>':''}</b><small class="note">${r.s==='k'?'קידוש':'סעודה שלישית'} · שבת ${+r.d.slice(8)}/${+r.d.slice(5,7)}${r.o?' · '+esc(r.o):''} · ${r.t==='bring'?'מביא בעצמו':'מממן'}</small>${r.ph?`<small><a href="tel:${esc(r.ph)}" dir="ltr">${esc(r.ph)}</a> · <a href="https://wa.me/${waNum(r.ph)}" target="_blank" rel="noopener">וואטסאפ</a></small>`:''}</div><div class="acts">${acts}</div></div>`;
+ let h=`<h3 class="ch">בקשות חדשות</h3>${pend.length?`<div class="card yzl">${pend.map(r=>row(r,`<button class="cb pri" data-kok="${esc(r.id)}">אישור</button><button class="cb" data-kdel="${esc(r.id)}">מחיקה</button>`)).join('')}</div>`:'<p class="empty">אין בקשות שממתינות.</p>'}<h3 class="ch">השבתות הקרובות</h3>`;
+ for(const sat of nextSats(10)){const d=key(sat),mv=mevar(sat),rs=KF.filter(r=>r.d===d&&r.st==='ok');
+  h+=`<div class="card ksat"><div class="kh"><b>שבת ${esc(parasha(sat)||'')}</b><span class="note">${esc(heb(sat))} · ${sat[2]}/${sat[1]}</span>${mv?'<span class="pill ok">שבת מברכין</span>':''}</div>
+  ${['k','s'].map(s=>`<div class="ksl"><span>${s==='k'?(mv?'קידוש שבת מברכין':'קידוש'):'סעודה שלישית'}</span>${rs.filter(r=>r.s===s).map(r=>row(r,`<button class="cb" data-kdel="${esc(r.id)}">הסרה</button>`)).join('')||'<b class="free">פנוי</b>'}<button class="cb" data-kadd2="${d}|${s}">+ הוספה ידנית</button></div>`).join('')}
+  <div class="r2 kn2"><input type="text" id="kn-${d}" maxlength="150" placeholder="הערה לשבת (מוצגת לכולם)" value="${esc(kidOf(d).n||'')}" aria-label="הערה לשבת"><button class="cb" data-knsave="${d}">שמירת הערה</button></div></div>`}
+ const inf=S.kinfo||{};
+ el.innerHTML=h+`<h3 class="ch">ההסבר שהמתפללים רואים</h3><div class="form"><textarea id="kiK" rows="5" maxlength="700" aria-label="הסבר על הקידוש">${esc(inf.k||KDEF.k)}</textarea><textarea id="kiS" rows="3" maxlength="700" aria-label="הסבר על הסעודה השלישית">${esc(inf.s||KDEF.s)}</textarea><button class="pri" id="kiSave">שמירת ההסבר</button></div>`;
+}
+function kidAddForm(d,s){const sat=d.split('-').map(Number);
+ sheet(`<h3>הוספה ידנית · ${s==='k'?'קידוש':'סעודה שלישית'}</h3><p class="note" style="margin:-8px 0 10px">שבת ${esc(parasha(sat)||'')} · ${esc(heb(sat))}</p><form class="form" id="kaF"><input id="kaP" maxlength="40" placeholder="שם התורם" required><input id="kaPh" type="tel" maxlength="15" placeholder="טלפון (לא חובה)"><input id="kaO" maxlength="80" placeholder="לכבוד מה (לא חובה)">
+  <label class="chk"><input type="checkbox" id="kaB"> מביא בעצמו</label><label class="chk"><input type="checkbox" id="kaA"> בלי להציג את השם</label><div class="r"><button type="button" data-close>ביטול</button><button class="pri">הוספה</button></div></form>`);
+ $('kaF').onsubmit=e=>{e.preventDefault();closeSheet();kidDo({op:'add',d,s,p:$('kaP').value.trim(),ph:$('kaPh').value.trim(),o:$('kaO').value.trim(),t:$('kaB').checked?'bring':'fund',anon:$('kaA').checked?1:0},'נוסף ✓')}}
+/* לחיצות של מסכי הקהילה. מחזיר true אם טופל */
+function comClick(b,d){
+ if(b.id==='linkCard2'){MYZ=null;ALF=null;linkSheet();return true}
+ if(d.cs){comSub=d.cs;renderCom();window.scrollTo(0,0);return true}
+ if(d.kv){const[x,s]=d.kv.split('|');kidForm(x,s);return true}
+ if(d.yme!=null){yzMine(d.yme);return true}
+ if(d.yg!=null){yzGab(d.yg);return true}
+ if(d.ymf!=null){kibMaftir(+d.ymf);return true}
+ if(d.shrm!=null){SHE.splice(+d.shrm,1);renderShiEd();return true}
+ if(b.id==='shiAdd'){SHE.push({id:'s'+Date.now().toString(36),t:'',w:'',when:'',wh:'',n:''});renderShiEd();const x=document.querySelectorAll('[data-shf="t"]');x.length&&x[x.length-1].focus();return true}
+ if(b.id==='shiSave'){shiSave(b);return true}
+ if(b.id==='alfLoad'){alfx();return true}
+ if(d.alh){alfx({id:d.alh,h:+d.alv});return true}
+ if(b.id==='toKid'){tab('kid');return true}
+ if(d.kok){kidDo({op:'ok',id:d.kok},'אושר ✓ התורם קיבל הודעה');return true}
+ if(d.kdel){if(confirm('להסיר את השם?'))kidDo({op:'del',id:d.kdel},'הוסר');return true}
+ if(d.kadd2){const[x,s]=d.kadd2.split('|');kidAddForm(x,s);return true}
+ if(d.knsave){kidDo({op:'note',d:d.knsave,n:$('kn-'+d.knsave).value},'נשמר ✓');return true}
+ if(b.id==='kiSave'){kidDo({op:'info',k:$('kiK').value,s:$('kiS').value},'ההסבר נשמר ✓');return true}
+ if(b.id==='kidOut'){kpin=null;KF=null;try{sessionStorage.removeItem('mk_kpin')}catch(x){}tab(pin?'desk':'news');return true}
+ return false;
+}
+/* הדגמה: אזכרות, קידושים, שיעורים ואלפון במכשיר בלבד */
+function demoCom(d,b){
+ const mems=()=>LS.get('mk_demo_fin',{members:[]}).members||[],byTok=t=>mems().find(m=>m.tok===t),uid=()=>Math.random().toString(36).slice(2,9),gp=['1234','333333'].includes(b.pin),kp=gp||b.pin==='777777';
+ const yzOut=y=>({id:y.id,n:y.n,d:y.d,mo:y.mo,rel:y.rel,fam:y.fam});
+ if(b.a==='yzme'){const me2=byTok(b.tok);if(!me2)throw new Error('card');
+  if(b.op==='del')d.yz=d.yz.filter(y=>!(y.id===b.id&&y.m===me2.id));
+  if(b.op==='save'){if(!b.n||!HM.includes(b.mo))throw new Error('bad');const o={id:b.id||'y'+uid(),n:b.n,d:+b.d,mo:b.mo,rel:b.rel||'',m:me2.id,fam:me2.name,note:'',src:'מתפלל'};const i=d.yz.findIndex(y=>y.id===b.id&&y.m===me2.id);if(b.id&&i<0)throw new Error('bad');if(i>=0)d.yz[i]=o;else d.yz.push(o)}
+  return{mine:d.yz.filter(y=>y.m===me2.id).map(yzOut)}}
+ if(b.a==='yz'||b.a==='yzx'){if(!gp)throw new Error('pin');if(b.a==='yz'){if(b.op==='del')d.yz=d.yz.filter(y=>y.id!==b.id);else{const old=d.yz.find(y=>y.id===b.id),o={id:b.id||'y'+uid(),n:b.n,d:+b.d,mo:b.mo,rel:b.rel||'',m:b.m||'',fam:b.fam||'',note:b.note||'',src:old?old.src:'גבאי'};if(old)Object.assign(old,o);else d.yz.push(o)}}return{yzFull:d.yz,mems:demoMems()}}
+ if(b.a==='kidv'){d.kidr.push({id:'k'+uid(),d:b.d,s:b.s,p:b.p,ph:b.ph,o:b.o||'',t:b.t,anon:!!b.anon,st:'pend'});return{}}
+ if(b.a==='kid'||b.a==='kidx'){if(!kp)throw new Error('pin');if(b.a==='kid'){const r=d.kidr.find(x=>x.id===b.id);
+  if(b.op==='ok'&&r)r.st='ok';if(b.op==='del')d.kidr=d.kidr.filter(x=>x.id!==b.id);if(b.op==='add')d.kidr.push({id:'k'+uid(),d:b.d,s:b.s,p:b.p,ph:b.ph||'',o:b.o||'',t:b.t,anon:!!b.anon,st:'ok'});
+  if(b.op==='note'){if(b.n)d.kidn[b.d]=b.n;else delete d.kidn[b.d]}if(b.op==='info')d.kinfo={k:b.k,s:b.s}}return{kidFull:d.kidr}}
+ if(b.a==='shi'){if(!gp)throw new Error('pin');d.shi=(b.l||[]).filter(x=>x.t).map(x=>({...x,id:x.id||'s'+uid()}))}
+ if(b.a==='alfon'){if(!byTok(b.tok))throw new Error('card');return{list:mems().filter(m=>!d.ahide[m.id]).map(m=>({name:m.name,phone:m.phone})).sort((x,y)=>x.name.localeCompare(y.name,'he'))}}
+ if(b.a==='alfx'||b.a==='alfh'){if(!gp)throw new Error('pin');if(b.a==='alfh'){if(b.h)d.ahide[b.id]=1;else delete d.ahide[b.id]}return{list:mems().map(m=>({id:m.id,name:m.name,phone:m.phone,h:!!d.ahide[m.id]}))}}
+ return{};
+}
+function demoComInit(d){
+ if(!d.yz){const t=today(),y=(i,n,rel,fam,m)=>{const h=hebP(addD(t,i));return{id:'y'+i,n,d:h.d,mo:HEBM[h.m],rel,fam,m,note:'',src:'גבאי'}};
+  d.yz=[y(2,'שלמה בן יחיא צדוק','אב','יוסף צדוק','m0'),y(6,'מרים בת סעדיה','אם','שלום עמר','m1'),y(20,'יחיא בן שלום חובב','סב','משפחת חובב','')]}
+ d.kidr=d.kidr||[{id:'kd1',d:key(dutySat()),s:'s',p:'משפחת מנצור',ph:'0500000044',o:'לעילוי נשמת סבא',t:'fund',anon:false,st:'ok'},{id:'kd2',d:key(addD(dutySat(),7)),s:'k',p:'אהרן יצחק',ph:'0500000033',o:'לרגל הולדת הבת',t:'bring',anon:false,st:'pend'}];
+ d.shi=d.shi||[{id:'s1',t:'גמרא – מסכת ברכות',w:'הרב',when:'שלישי אחרי ערבית',wh:'בית הכנסת',n:''},{id:'s2',t:'פרשת השבוע בטעמים',w:'',when:'שבת שעה לפני מנחה',wh:'',n:'לילדים ולמבוגרים'}];
+ d.kinfo=d.kinfo||{};d.kidn=d.kidn||{};d.ahide=d.ahide||{};return d}
+function demoKidPub(d){const o={};for(const r of d.kidr||[]){if(r.d<key(addD(today(),-2)))continue;const w=o[r.d]=o[r.d]||{k:[],s:[]};w[r.s].push(r.st==='ok'?{p:r.anon?'':r.p,o:r.o,st:'ok'}:{st:'pend'})}
+ for(const[k,n]of Object.entries(d.kidn||{})){o[k]=o[k]||{k:[],s:[]};o[k].n=n}return o}
 /* ===== תרומות: גזבר, יו״ר וכרטיס אישי ===== */
 const KN={pledge:'התחייבות',pay:'תשלום',open:'יתרת פתיחה',void:'ביטול'};
 const CATS=['עלייה','מי שברך','נדר','תרומה','הקדשה','אחר'],METH=['מזומן','העברה','ביט','צ׳ק','אשראי'];

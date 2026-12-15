@@ -30,13 +30,15 @@ function setup() {
 
 /** הרץ פעם אחת מתוך העורך: יוצר את גיליונות התרומות ובודק שהוגדרו קודי גזבר ויו״ר */
 function financeSetup() {
-  memSheet_(); txSheet_(); logSheet_(); dutySheet_(); taskSheet_();
+  memSheet_(); txSheet_(); logSheet_(); dutySheet_(); taskSheet_(); yzSheet_(); kidSheet_();
   const t = String(P.getProperty('TPIN') || ''), c = String(P.getProperty('CPIN') || ''), g = String(P.getProperty('PIN') || ''), a = String(P.getProperty('APIN') || '');
   Logger.log('גיליונות תרומות מוכנים.');
   Logger.log('קוד מנהל על (APIN): ' + (a.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
   Logger.log('קוד גזבר (TPIN): ' + (t.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
   Logger.log('קוד יו״ר (CPIN): ' + (c.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
-  const all = [t, c, g, a].filter(x => x);
+  const k = String(P.getProperty('KPIN') || '');
+  Logger.log('קוד אחראי קידושים (KPIN): ' + (k.length >= 6 ? 'מוגדר' : 'חסר – להוסיף בהגדרות הפרויקט ← מאפייני סקריפט, לפחות 6 ספרות'));
+  const all = [t, c, g, a, k].filter(x => x);
   if (new Set(all).size < all.length) Logger.log('אזהרה: הקודים חייבים להיות שונים זה מזה');
 }
 
@@ -75,7 +77,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_()};
 }
 
 function doGet(e) {
@@ -150,6 +152,46 @@ function doPost(e) {
       return out_(Object.assign(snapshot_(), {row: {d: d, s: sec, i: i, l: row.l, p: row.p, st: row.st || ''}}));
     }
 
+    // אזכרות של המשפחה: המתפלל מוסיף, מתקן ומוחק את שלו, עם הקישור האישי
+    if (b.a === 'yzme') {
+      const me = memByTok_(String(b.tok || ''));
+      if (!me) return out_({ok: false, err: 'card'});
+      const mine = () => yzAll_().filter(y => y.m === me.id).map(yzOut_);
+      if (b.op === 'save' || b.op === 'del') {
+        const cur = b.id ? yzAll_().filter(y => y.id === String(b.id))[0] : null;
+        if (b.id && (!cur || cur.m !== me.id)) return out_({ok: false, err: 'bad'});
+        if (b.op === 'del') yzDel_(cur.id);
+        else {
+          if (!cur && mine().length >= 15) return out_({ok: false, err: 'max'});
+          const r = yzPut_(Object.assign({}, b, {m: me.id, fam: me.name, note: cur ? cur.note : ''}), cur ? cur.id : '', 'מתפלל');
+          if (r.err) return out_({ok: false, err: r.err});
+        }
+      }
+      return out_(Object.assign(snapshot_(), {mine: mine(), meName: me.name}));
+    }
+
+    // התנדבות לתרומת קידוש / סעודה שלישית. אחראי הקידושים מאשר
+    if (b.a === 'kidv') {
+      const d = String(b.d || ''), sl = b.s === 's' ? 's' : 'k', dev = clip_(b.dev, 30);
+      const p = clip_(String(b.p || '').trim(), 40), ph = clip_(String(b.ph || '').replace(/[^\d+]/g, ''), 15);
+      if (!/^\d{4}-\d\d-\d\d$/.test(d) || wday_(parse_(d)) !== 6 || d < today_() || d > ymd_(Date.now() + 200 * 864e5)) return out_({ok: false, err: 'bad'});
+      if (p.length < 2 || ph.replace(/\D/g, '').length < 9 || !dev) return out_({ok: false, err: 'bad'});
+      const rows = kidRows_();
+      if (rows.filter(r => r.d === d && r.s === sl).length >= 6 || rows.filter(r => r.dev === dev && r.st === 'pend').length >= 4) return out_({ok: false, err: 'max'});
+      const me = b.tok ? memByTok_(String(b.tok)) : null;
+      kidSheet_().appendRow(['k' + uid_(), txt_(d), sl, txt_(p), txt_(ph), txt_(clip_(String(b.o || '').trim(), 80)), b.t === 'bring' ? 'bring' : 'fund', b.anon ? 1 : '', dev, me ? me.id : '', 'pend', new Date()]);
+      try { const to = kdev_().length ? kdev_() : gdev_(); push_({devices: to}, 'בקשה לתרומת ' + (sl === 'k' ? 'קידוש' : 'סעודה שלישית'), p + ' · שבת ' + d.slice(8) + '/' + d.slice(5, 7) + (b.o ? ' · ' + clip_(b.o, 60) : '')); } catch (err) { console.error(err); }
+      return out_(snapshot_());
+    }
+
+    // אלפון: רק למי שיש קישור אישי
+    if (b.a === 'alfon') {
+      const me = memByTok_(String(b.tok || ''));
+      if (!me) return out_({ok: false, err: 'card'});
+      const hid = ahide_();
+      return out_({ok: true, list: members_().filter(m => !hid[m.id]).map(m => ({name: m.name, phone: m.phone})).sort((x, y) => x.name.localeCompare(y.name, 'he'))});
+    }
+
     // מכאן: בעלי תפקיד בלבד (גבאי / גזבר / יו״ר), עם הגנה מפני ניחוש קודים
     if (locked_()) return out_({ok: false, err: 'locked'});
     const role = role_(b.pin);
@@ -158,11 +200,19 @@ function doPost(e) {
     if (b.a === 'who') {
       if (role !== 'gabbai') log_(role, 'כניסה', '');
       if ((role === 'gabbai' || role === 'admin') && b.dev) gdevAdd_(clip_(b.dev, 30));
+      if ((role === 'kid' || role === 'admin') && b.dev) kdevAdd_(clip_(b.dev, 30));
       return out_({ok: true, role: role});
     }
 
+    // קידושים וסעודה שלישית: אחראי הקידושים, הגבאי ומנהל העל
+    if (b.a === 'kid' || b.a === 'kidx') {
+      if (role !== 'kid' && role !== 'gabbai' && role !== 'admin') return out_({ok: false, err: 'pin'});
+      if (b.a === 'kid') { const r = kidAct_(b, role); if (r && r.err) return out_({ok: false, err: r.err}); }
+      return out_(Object.assign(snapshot_(), {kidFull: kidRows_().map(kidOut_)}));
+    }
+
     if (FIN_ACTS_.indexOf(b.a) >= 0) {
-      if (role === 'gabbai') return out_({ok: false, err: 'pin'});
+      if (role !== 'treasurer' && role !== 'chair' && role !== 'admin') return out_({ok: false, err: 'pin'});
       if (b.a !== 'fin' && role === 'chair') return out_({ok: false, err: 'role'});
       ACTOR_ = role;
       const r = finAct_(b);
@@ -202,6 +252,34 @@ function doPost(e) {
       CacheService.getScriptCache().remove('duty');
     }
     if (b.a === 'kibx') return out_(Object.assign(snapshot_(), kibx_()));
+    // אזכרות: הגבאי רואה הכל, מוסיף, מתקן ומוחק
+    if (b.a === 'yz' || b.a === 'yzx') {
+      if (b.a === 'yz') {
+        if (b.op === 'del') yzDel_(String(b.id || ''));
+        else {
+          const cur = b.id ? yzAll_().filter(y => y.id === String(b.id))[0] : null;
+          if (b.id && !cur) return out_({ok: false, err: 'bad'});
+          const mids = {}; members_().forEach(m => { mids[m.id] = 1; });
+          const r = yzPut_(Object.assign({}, b, {m: mids[String(b.m || '')] ? String(b.m) : ''}), cur ? cur.id : '', cur ? cur.src : 'גבאי');
+          if (r.err) return out_({ok: false, err: r.err});
+        }
+      }
+      return out_(Object.assign(snapshot_(), {yzFull: yzAll_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone}))}));
+    }
+    // שיעורים: רשימה אחת שהגבאי שומר כולה
+    if (b.a === 'shi') {
+      const l = (Array.isArray(b.l) ? b.l : []).slice(0, 20).map(x => ({
+        id: clip_(String((x || {}).id || uid_()), 20), t: clip_(String(x.t || '').trim(), 60), w: clip_(String(x.w || '').trim(), 40),
+        when: clip_(String(x.when || '').trim(), 40), wh: clip_(String(x.wh || '').trim(), 40), n: clip_(String(x.n || '').trim(), 200)
+      })).filter(x => x.t);
+      P.setProperty('SHI', JSON.stringify(l));
+    }
+    // אלפון: הגבאי מסיר שם מהאלפון (המתפלל נשאר ברשימת התרומות)
+    if (b.a === 'alfx' || b.a === 'alfh') {
+      if (b.a === 'alfh') { const h = ahide_(), id = String(b.id || ''); if (b.h) h[id] = 1; else delete h[id]; P.setProperty('AHIDE', JSON.stringify(h)); }
+      const h = ahide_();
+      return out_({ok: true, list: members_().map(m => ({id: m.id, name: m.name, phone: m.phone, h: !!h[m.id]})).sort((x, y) => x.name.localeCompare(y.name, 'he'))});
+    }
     if (b.a === 'kib') {
       const d = String(b.d || '');
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out_({ok: false, err: 'bad'});
@@ -311,6 +389,85 @@ function kibRemind_(now) {
   if (wait.length || no.length) push_({devices: gdev_()}, 'שיבוצי שבת: ' + wait.length + ' עוד לא אישרו' + (no.length ? ', ' + no.length + ' לא יהיו' : ''), wait.concat(no).map(r => r.l + ' – ' + r.p).join(' · '));
 }
 
+/* ===================== אזכרות ===================== */
+// גיליון "אזכרות": תאריך עברי (יום + חודש). "אדר" בשנה מעוברת נופל באדר ב (כמנהג תימן והשו״ע)
+const YZ_H_ = ['id', 'נפטר', 'יום', 'חודש', 'קרבה', 'מתפלל id', 'משפחה', 'הערה', 'נוסף ע״י', 'עודכן'];
+const HM_ = ['תשרי', 'חשון', 'כסלו', 'טבת', 'שבט', 'אדר', 'אדר א', 'אדר ב', 'ניסן', 'אייר', 'סיון', 'תמוז', 'אב', 'אלול'];
+function yzSheet_() { return sheet_('אזכרות', YZ_H_); }
+function yzAll_() {
+  return yzSheet_().getDataRange().getValues().slice(1).filter(r => r[0] && r[1])
+    .map(r => ({id: String(r[0]), n: String(r[1]), d: +r[2] || 0, mo: String(r[3]), rel: String(r[4]), m: String(r[5]), fam: String(r[6]), note: String(r[7]), src: String(r[8])}));
+}
+function yzOut_(y) { return {id: y.id, n: y.n, d: y.d, mo: y.mo, rel: y.rel, fam: y.fam}; }
+function yzPub_() { return yzAll_().map(yzOut_); }
+function yzPut_(b, id, src) {
+  const n = clip_(String(b.n || '').trim(), 60), d = Math.floor(+b.d), mo = String(b.mo || '');
+  if (!n || !(d >= 1 && d <= 30) || HM_.indexOf(mo) < 0) return {err: 'bad'};
+  const row = [id || 'y' + uid_(), txt_(n), d, mo, txt_(clip_(String(b.rel || '').trim(), 30)), String(b.m || ''), txt_(clip_(String(b.fam || '').trim(), 40)), txt_(clip_(String(b.note || '').trim(), 200)), src, new Date()];
+  const s = yzSheet_(), f = id ? rowOf_(s, id) : null;
+  if (f) s.getRange(f.i, 1, 1, row.length).setValues([row]); else s.appendRow(row);
+  return {id: row[0]};
+}
+function yzDel_(id) { const s = yzSheet_(), f = rowOf_(s, id); if (f) s.deleteRow(f.i); }
+function memByTok_(tok) { return /^[a-f0-9]{32}$/.test(tok) ? members_().filter(x => x.tok === tok)[0] || null : null; }
+
+/* ===================== קידושים וסעודה שלישית ===================== */
+// גיליון "קידושים": שורה לכל תורם. מצב: pend (ממתין לאחראי) / ok (אושר). הטלפון נראה רק לאחראי
+const KID_H_ = ['id', 'שבת', 'סוג', 'שם', 'טלפון', 'לרגל / לע״נ', 'אופן', 'בעילום שם', 'מכשיר', 'מתפלל id', 'מצב', 'נוצר'];
+function kidSheet_() { return sheet_('קידושים', KID_H_); }
+function kidRows_() {
+  const lim = ymd_(Date.now() - 2 * 864e5);
+  return kidSheet_().getDataRange().getValues().slice(1).filter(r => r[0] && dstr_(r[1]) >= lim)
+    .map(r => ({id: String(r[0]), d: dstr_(r[1]), s: String(r[2]), p: String(r[3]), ph: String(r[4]), o: String(r[5]), t: String(r[6]), anon: !!r[7], dev: String(r[8]), m: String(r[9]), st: String(r[10])}));
+}
+function kidOut_(r) { return {id: r.id, d: r.d, s: r.s, p: r.p, ph: r.ph, o: r.o, t: r.t, anon: r.anon, st: r.st}; }
+/** לכולם: שמות רק של מה שאושר, בלי טלפונים */
+function kidPub_() {
+  const o = {};
+  kidRows_().forEach(r => {
+    const w = o[r.d] = o[r.d] || {k: [], s: []};
+    (w[r.s] || w.k).push(r.st === 'ok' ? {p: r.anon ? '' : r.p, o: r.o, st: 'ok'} : {st: 'pend'});
+  });
+  const n = kidNotes_(); Object.keys(n).forEach(d => { if (o[d] || d >= today_()) { o[d] = o[d] || {k: [], s: []}; o[d].n = n[d]; } });
+  return o;
+}
+function kidNotes_() { try { return JSON.parse(P.getProperty('KIDN') || '{}') || {}; } catch (e) { return {}; } }
+function kinfo_() { try { return JSON.parse(P.getProperty('KINFO') || '{}') || {}; } catch (e) { return {}; } }
+function kdev_() { try { return JSON.parse(P.getProperty('KDEV') || '[]') || []; } catch (e) { return []; } }
+function kdevAdd_(dev) { const l = kdev_().filter(x => x !== dev); l.unshift(dev); P.setProperty('KDEV', JSON.stringify(l.slice(0, 6))); }
+function kidAct_(b, role) {
+  const s = kidSheet_();
+  if (b.op === 'ok' || b.op === 'del') {
+    const f = rowOf_(s, String(b.id || ''));
+    if (!f) return {err: 'bad'};
+    if (b.op === 'del') { s.deleteRow(f.i); return null; }
+    s.getRange(f.i, 11).setValue('ok');
+    const dev = String(f.r[8]), d = dstr_(f.r[1]);
+    if (dev) { try { push_({devices: [dev]}, 'תודה! התרומה אושרה 🙏', (String(f.r[2]) === 's' ? 'סעודה שלישית' : 'קידוש') + ' · שבת ' + d.slice(8) + '/' + d.slice(5, 7) + '. אחראי הקידושים יחזור אליך לתיאום'); } catch (err) { console.error(err); } }
+    return null;
+  }
+  if (b.op === 'add') {
+    const d = String(b.d || ''), p = clip_(String(b.p || '').trim(), 40);
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || wday_(parse_(d)) !== 6 || !p) return {err: 'bad'};
+    s.appendRow(['k' + uid_(), txt_(d), b.s === 's' ? 's' : 'k', txt_(p), txt_(clip_(String(b.ph || '').replace(/[^\d+]/g, ''), 15)), txt_(clip_(String(b.o || '').trim(), 80)), b.t === 'bring' ? 'bring' : 'fund', b.anon ? 1 : '', '', '', 'ok', new Date()]);
+    return null;
+  }
+  if (b.op === 'note') {
+    const d = String(b.d || ''), n = kidNotes_(), lim = ymd_(Date.now() - 2 * 864e5);
+    if (!/^\d{4}-\d\d-\d\d$/.test(d)) return {err: 'bad'};
+    const v = clip_(String(b.n || '').trim(), 150); if (v) n[d] = v; else delete n[d];
+    Object.keys(n).forEach(k => { if (k < lim) delete n[k]; });
+    P.setProperty('KIDN', JSON.stringify(n));
+    return null;
+  }
+  if (b.op === 'info') { P.setProperty('KINFO', JSON.stringify({k: clip_(String(b.k || '').trim(), 700), s: clip_(String(b.s || '').trim(), 700)})); return null; }
+  return {err: 'bad'};
+}
+
+/* ===================== שיעורים ואלפון ===================== */
+function shi_() { try { return JSON.parse(P.getProperty('SHI') || '[]') || []; } catch (e) { return []; } }
+function ahide_() { try { return JSON.parse(P.getProperty('AHIDE') || '{}') || {}; } catch (e) { return {}; } }
+
 /* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
 // קודים ב-Script Properties (דוד מזין בעצמו, לפחות 6 ספרות, שונים זה מזה ומקוד הגבאי):
 //   APIN – מנהל על: כל הרשאות הגבאי, הגזבר והיו״ר.
@@ -321,7 +478,7 @@ const TX_H_ = ['id', 'תאריך', 'מתפלל id', 'שם', 'סוג', 'קטגו�
 const LOG_H_ = ['זמן', 'תפקיד', 'פעולה', 'פרטים'];
 const KIND_ = {pledge: 'התחייבות', pay: 'תשלום', open: 'יתרת פתיחה', void: 'ביטול'};
 const KIND_REV_ = {'התחייבות': 'pledge', 'תשלום': 'pay', 'יתרת פתיחה': 'open', 'ביטול': 'void'};
-const ROLE_HE_ = {treasurer: 'גזבר', chair: 'יו״ר', gabbai: 'גבאי', admin: 'מנהל על'};
+const ROLE_HE_ = {treasurer: 'גזבר', chair: 'יו״ר', gabbai: 'גבאי', admin: 'מנהל על', kid: 'אחראי קידושים'};
 let ACTOR_ = 'treasurer'; // מי מבצע את פעולת הכספים הנוכחית (גזבר או מנהל על)
 const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'void', 'rcpt', 'retok'];
 
@@ -338,8 +495,9 @@ function newTok_() { return Utilities.getUuid().replace(/-/g, ''); }
 function role_(pin) {
   pin = String(pin || '');
   if (!pin) return null;
-  const t = String(P.getProperty('TPIN') || ''), c = String(P.getProperty('CPIN') || ''), a = String(P.getProperty('APIN') || '');
+  const t = String(P.getProperty('TPIN') || ''), c = String(P.getProperty('CPIN') || ''), a = String(P.getProperty('APIN') || ''), k = String(P.getProperty('KPIN') || '');
   if (a.length >= 6 && pin === a) return 'admin';
+  if (k.length >= 6 && pin === k) return 'kid';
   if (t.length >= 6 && pin === t) return 'treasurer';
   if (c.length >= 6 && pin === c) return 'chair';
   if (pin === String(P.getProperty('PIN'))) return 'gabbai';
