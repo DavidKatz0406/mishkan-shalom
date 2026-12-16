@@ -77,7 +77,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_(), roles: roles_()};
 }
 
 function doGet(e) {
@@ -465,7 +465,21 @@ function kidAct_(b, role) {
 }
 
 /* ===================== שיעורים ואלפון ===================== */
-function shi_() { try { return JSON.parse(P.getProperty('SHI') || '[]') || []; } catch (e) { return []; } }
+// שיעורים: מה שהגבאי שמר. עד השמירה הראשונה – מהגיליון "שיעורים" (שיעור, מעביר, מתי, איפה, הערה).
+function shi_() {
+  const v = P.getProperty('SHI');
+  if (v != null) { try { return JSON.parse(v) || []; } catch (e) { return []; } }
+  return rows_('שיעורים').slice(0, 20).map((r, i) => ({id: 'g' + i, t: clip_(r[0], 60), w: clip_(r[1], 40), when: clip_(r[2], 40), wh: clip_(r[3], 40), n: clip_(r[4], 200)}));
+}
+// בעלי תפקידים בעמותה: גיליון "תפקידים" (תפקיד, אחראי ועד, מבצע, גיבוי, תיאור). רק שמות, בלי טלפונים.
+function roles_() {
+  return rows_('תפקידים').slice(0, 60).map(r => ({r: clip_(r[0], 60), o: clip_(r[1], 40), p: clip_(r[2], 80), b: clip_(r[3], 80), d: clip_(r[4], 600)}));
+}
+function rows_(name) {
+  const s = SS.getSheetByName(name);
+  if (!s) return [];
+  return s.getDataRange().getValues().slice(1).filter(r => String(r[0]).trim()).map(r => r.map(c => String(c).trim()));
+}
 function ahide_() { try { return JSON.parse(P.getProperty('AHIDE') || '{}') || {}; } catch (e) { return {}; } }
 
 /* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
