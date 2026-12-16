@@ -188,6 +188,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .wd label{position:relative}.wd input{position:absolute;inset:0;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
 .wd label:has(input:checked){background:var(--char);color:var(--gold);border-color:var(--char)}
 .off{width:84px!important}
+.kfh{font-size:13px;margin:-2px 0 6px;color:var(--mute)}.kfh .w{color:var(--bad);font-weight:700}.fr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.fr:first-child{border-top:0}.fr b{display:block}.fr small{display:block;color:var(--mute);font-size:13px;line-height:1.4}.fr .w{color:var(--bad)}.fairD summary{cursor:pointer;min-height:28px}
 .kst{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:-2px 0 6px;color:var(--mute)}.kst .ok{color:var(--ok);font-weight:700}.kst .bad{color:var(--bad);font-weight:700}
 .kwa{min-height:32px!important;font-size:13px;padding:2px 10px;background:#25d366;color:#0b3d22;border-color:#25d366}
 .chipb{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}.chipb button{flex:none;min-height:40px;padding:4px 12px}.chipb button[aria-pressed=true]{background:var(--char);color:var(--gold);border-color:var(--char)}
@@ -535,7 +536,9 @@ function demoDuty(){if(DEMO_DUTY)return JSON.parse(JSON.stringify(DEMO_DUTY));co
  return{rows:[m,n].flatMap((x,j)=>ROLES.map((r,i)=>({m:x,r:r.id,p:P[(i+j)%5],b:P[(i+j+1)%5]}))),tasks:[{r:'prep',w:'לפני כניסת שבת',t:'שעון שבת: לכוון מזגנים ותאורה לפי שעות השבת'},{r:'prep',w:'לפני כניסת שבת',t:'לחלק עלוני פרשת השבוע'},{r:'kitchen',w:'בזמן ההפטרה',t:'לפנות ולסדר את פינת הקפה'},{r:'s3',w:'אחרי מוסף',t:'להכניס את הארוחה לתנור'},{r:'mev',w:'הכנה',t:'לפרוס מפות על השולחנות'}]}}
 function demoKib(){const P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי','חיים קורח'];
  return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i],m:i?'':'m0',c:'demo'+i,st:i===1?'ok':''})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8],c:'demoh'+i})),n:''}}}
-const demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone}));
+const demoHist=d=>{const M=demoMems(),out=[],t=dutySat();if(M.length)for(let w=1;w<=20;w++){const sd=key(addD(t,-7*w));KIB_A.forEach((l,i)=>{if((w*3+i)%4===0)return;const m=M[(w*5+i*7)%M.length];out.push([sd,'a',l,m.name,m.id,''])});const h=M[(w*11)%M.length];out.push([sd,'h','שחרית',h.name,h.id,''])}
+ for(const[sd,k]of Object.entries(d.kib||{}))for(const sec of['a','h'])(k[sec]||[]).forEach(r=>{if(r.p)out.push([sd,sec,r.l,r.p,r.m||'',r.st||''])});return out},
+demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone}));
 function demoLoad(){
  let d=LS.get('mk_demo',null);if(d&&!d.duty){d.duty=demoDuty();LS.set('mk_demo',d)}if(d&&!d.kib){d.kib=demoKib();LS.set('mk_demo',d)}
  if(!d){const t=key(today()),nx=(()=>{S.cfg=DEFAULT_CFG;return nextPr()})(),ppl=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי'];
@@ -573,14 +576,14 @@ async function api(body){
    else if(body.a==='delann')d.ann=d.ann.filter(x=>x.id!==body.id);
    else if(body.a==='kib'){d.kib=d.kib||{};const old=d.kib[body.d]||{},f=(x,s)=>(x||[]).filter(r=>r.l||r.p).map(r=>{const o={l:r.l,p:(r.p||'').trim(),m:r.m||''},w=(old[s]||[]).find(q=>q.p===o.p&&(q.m||'')===o.m);if(o.p){o.c=w&&w.c||Math.random().toString(36).slice(2,10);if(w&&w.st)o.st=w.st}return o});const v={a:f(body.al,'a'),h:f(body.hz,'h'),n:body.n||''};if(v.a.length||v.h.length||v.n)d.kib[body.d]=v;else delete d.kib[body.d]}
    else if(body.a==='kibme'){const w=(d.kib||{})[body.d],r=w&&w[body.s]&&w[body.s][body.i];if(!r||!r.p)throw new Error('bad');const fm=(LS.get('mk_demo_fin',{members:[]}).members||[]).find(m=>m.tok===body.tok);if(!(body.c&&body.c===r.c)&&!(fm&&fm.id===r.m))throw new Error('kib');if(body.st)r.st=body.st;LS.set('mk_demo',d);return{ok:true,...d,row:{l:r.l,p:r.p,st:r.st||''}}}
-   else if(body.a==='kibx')return{ok:true,...d,kibFull:d.kib||{},mems:demoMems()}
+   else if(body.a==='kibx')return{ok:true,...d,kibFull:d.kib||{},mems:demoMems(),hist:demoHist(d)}
    else if(body.a==='duty'){d.duty=d.duty||demoDuty();d.duty.rows=d.duty.rows.filter(r=>r.m!==body.m);for(const[r,v]of Object.entries(body.as||{}))if(v.p||v.b)d.duty.rows.push({m:body.m,r,p:v.p,b:v.b})}LS.set('mk_demo',d)}
-  return{ok:true,...d,kid:demoKidPub(d),...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems()}:{})};
+  return{ok:true,...d,kid:demoKidPub(d),...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems(),hist:demoHist(d)}:{})};
  }
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.hist)KX.hist=j.hist;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -612,7 +615,7 @@ function tab(t){
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.close!=null)return closeSheet();
- if(comClick(b,d))return;
+ if(comClick(b,d))return;if(fairClick(b,d))return;
  if(d.tab)return tab(d.tab);
  if(d.go){const c=cnt(d.go).mine;return rsvp(d.go,c?0:1)}
  if(d.inc){const c=cnt(d.inc).mine;return rsvp(d.inc,Math.max(1,Math.min(9,c+(+d.d))))}
@@ -816,26 +819,64 @@ function takeKibHash(){const m=location.hash.match(/^#k=(\d{4}-\d\d-\d\d)\.([ah]
 let kibD='',kibE=null;
 function kibSats(){const s=[dutySat()];for(let i=1;i<4;i++)s.push(addD(s[i-1],7));return s}
 function kibLoad(){const k=(KX.kibFull||{})[kibD]||kibOf(kibD),m=(def,xs)=>xs&&xs.length?xs.map(r=>({l:r.l||'',p:r.p||'',m:r.m||''})):def.map(l=>({l,p:'',m:''}));kibE={a:m(KIB_A,k&&k.a),h:m(KIB_H,k&&k.h),n:(k&&k.n)||''}}
-async function kibxLoad(){if(demo&&!pin)return;try{const j=await api({a:'kibx',pin});KX={mems:j.mems||[],kibFull:j.kibFull||{}};if(!kibDirty){kibLoad();renderKibEd()}}catch(e){}}
+async function kibxLoad(){if(demo&&!pin)return;try{const j=await api({a:'kibx',pin});KX={mems:j.mems||[],kibFull:j.kibFull||{},hist:j.hist||[]};if(!kibDirty){kibLoad();renderKibEd()}}catch(e){}}
 let kibDirty=false;
 function kibSaved(s,i){const w=(KX.kibFull||{})[kibD],r=w&&w[s]&&w[s][i],e=kibE[s][i];return r&&e&&r.p===e.p.trim()&&(r.m||'')===(e.m||'')?r:null}
 function renderKibEd(){
- const el=$('kibEd');if(!el)return;const ss=kibSats();if(!kibD||!ss.some(x=>key(x)===kibD)){kibD=key(ss[0]);kibE=null}if(!kibE)kibLoad();
+ const el=$('kibEd');if(!el)return;const ss=kibSats();if(!kibD||!ss.some(x=>key(x)===kibD)){kibD=key(ss[0]);kibE=null}if(!kibE)kibLoad();FM=fairMap(kibD);
  const R=(s,xs)=>xs.map((r,i)=>{const sv=kibSaved(s,i),pub=kibOf(kibD),st=sv&&pub&&pub[s]&&pub[s][i]&&pub[s][i].p===sv.p?pub[s][i].st:'';
-  return`<div class="kr2"><div class="r kr"><input type="text" class="kl" data-ks="${s}" data-ki="${i}" data-kf="l" maxlength="24" placeholder="תפקיד" value="${esc(r.l)}" aria-label="תפקיד"><input type="text" list="kibMl" data-ks="${s}" data-ki="${i}" data-kf="p" maxlength="40" placeholder="שם" value="${esc(r.p)}" aria-label="שם" autocomplete="off"><button type="button" data-krm="${s}${i}" aria-label="הסרת השורה">✕</button></div>
+  return`<div class="kr2"><div class="r kr"><input type="text" class="kl" data-ks="${s}" data-ki="${i}" data-kf="l" maxlength="24" placeholder="תפקיד" value="${esc(r.l)}" aria-label="תפקיד"><input type="text" list="kibMl" data-ks="${s}" data-ki="${i}" data-kf="p" maxlength="40" placeholder="שם" value="${esc(r.p)}" aria-label="שם" autocomplete="off"><button type="button" data-krm="${s}${i}" aria-label="הסרת השורה">✕</button></div><div class="kfh" id="kfh-${s}${i}">${fairHint(s,i)}</div>
   ${sv&&sv.p?`<div class="kst"><span class="${st==='ok'?'ok':st==='no'?'bad':''}">${st==='ok'?'✓ אישר':st==='no'?'✗ לא יהיה – להחליף':'⏳ ממתין לאישור'}</span>${sv.c?`<button type="button" class="kwa" data-kwa="${s}${i}">וואטסאפ אישי</button>`:''}</div>`:r.p&&!r.m?'<div class="kst note">לא ברשימת המתפללים – אין התראה אישית</div>':''}</div>`}).join('');
  const has=kibOf(kibD);
  el.innerHTML=`<datalist id="kibMl">${(KX.mems||[]).map(m=>`<option value="${esc(m.name)}">`).join('')}</datalist><select id="kibDs" aria-label="שבת">${ss.map(x=>`<option value="${key(x)}" ${key(x)===kibD?'selected':''}>שבת ${esc(parasha(x)||'')} · ${x[2]}/${x[1]}${kibOf(key(x))?' ✓':''}</option>`).join('')}</select>
   <div class="card ed"><b>עולים לתורה</b>${R('a',kibE.a)}<button type="button" data-kadd="a">+ שורה</button></div>
   <div class="card ed"><b>חזנים</b>${R('h',kibE.h)}<button type="button" data-kadd="h">+ שורה</button></div>
   ${kibYzHtml()}
+  ${fairHtml()}
   <textarea id="kibN" rows="2" maxlength="300" placeholder="הערה (לא חובה): בר מצווה, חתן, אורח…">${esc(kibE.n)}</textarea>
   <label class="chk"><input type="checkbox" id="kibPush" checked> שליחת התראה לטלפונים (המשובצים מקבלים התראה אישית)</label>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="saveKib">${has?'עדכון':'פרסום'}</button><button id="waKib">שיתוף בוואטסאפ</button></div><div class="msg" id="kibMsg"></div>
   <p class="note">מוצג במסך הבית של כולם עד צאת השבת. משובץ שנבחר מהרשימה מקבל התראה אישית ויכול לאשר או להודיע שלא יהיה. ביום חמישי בערב יוצאת תזכורת למי שלא אישר.</p>`;
  $('kibDs').onchange=e=>{kibD=e.target.value;kibDirty=false;kibLoad();renderKibEd()};
- el.oninput=e=>{const t=e.target,s=t.dataset.ks;kibDirty=true;if(s){const r=kibE[s][+t.dataset.ki];r[t.dataset.kf]=t.value;if(t.dataset.kf==='p'){const mm=(KX.mems||[]).find(x=>x.name===t.value.trim());r.m=mm?mm.id:''}}else if(t.id==='kibN')kibE.n=t.value};
+ el.oninput=e=>{const t=e.target,s=t.dataset.ks;if(t.id==='fairQ'){fairQ=t.value.trim();$('fairL').innerHTML=fairList();return}kibDirty=true;if(s){const r=kibE[s][+t.dataset.ki];r[t.dataset.kf]=t.value;if(t.dataset.kf==='p'){const mm=(KX.mems||[]).find(x=>x.name===t.value.trim());r.m=mm?mm.id:'';const fh=$('kfh-'+s+t.dataset.ki);if(fh)fh.innerHTML=fairHint(s,+t.dataset.ki)}}else if(t.id==='kibN')kibE.n=t.value};
+ const fd=$('fairD');if(fd)fd.ontoggle=()=>{fairOpen=fd.open};
 }
+/* ===== טבלת צדק: מתי כל אחד עלה או היה חזן לאחרונה (מהיסטוריית השיבוצים בשרת) =====
+   לא נספרים: מי שהודיע "לא אהיה", קורא התרגום, והשבת שעורכים עכשיו. */
+let FM=new Map(),fairQ='',fairS='a',fairOpen=false;
+const fKey=(m,p)=>m||'n:'+String(p||'').trim(),isTrg=l=>String(l).includes('תרגום');
+function fairMap(skipD){const t=key(today()),y1=key(addD(today(),-365)),M=new Map();
+ for(const m of KX.mems||[])M.set(m.id,{p:m.name,m:m.id,la:null,lh:null,na:0,nh:0,nx:null});
+ for(const[d,s,l,p,m,st]of KX.hist||[]){if(d===skipD||st==='no'||isTrg(l)||!String(p).trim())continue;const k=fKey(m,p);let o=M.get(k);if(!o){o={p,m:'',la:null,lh:null,na:0,nh:0,nx:null};M.set(k,o)}
+  if(d>t){if(!o.nx||d<o.nx.d)o.nx={d,l};continue}
+  const f=s==='h'?'lh':'la';if(!o[f]||d>o[f].d)o[f]={d,l};if(d>=y1)s==='h'?o.nh++:o.na++}
+ return M}
+const wkAgo=d=>{const[a,b,c]=today(),[x,y,z]=d.split('-').map(Number);return Math.round((Date.UTC(a,b-1,c)-Date.UTC(x,y-1,z))/(7*864e5))};
+const agoT=d=>{const n=wkAgo(d);return n<=0?'השבת':n===1?'לפני שבוע':n===2?'לפני שבועיים':'לפני '+n+' שבועות'};
+const histFrom=()=>{const h=KX.hist||[];return h.length?h.reduce((a,r)=>r[0]<a?r[0]:a,h[0][0]):''};
+/** שורה בעורך: מתי עלה לאחרונה, כמה פעמים בשנה, והאם כבר משובץ בשבת הזו */
+function fairHint(s,i){const r=kibE&&kibE[s][i];if(!r||!r.p.trim())return'';const k=fKey(r.m,r.p),o=FM.get(k),out=[];
+ const dup=['a','h'].flatMap(x=>kibE[x].map((q,j)=>({x,j,q}))).filter(({x,j,q})=>!(x===s&&j===i)&&q.p.trim()&&fKey(q.m,q.p)===k);
+ if(dup.length)out.push(`<span class="w">משובץ השבת גם ל${dup.map(({q})=>esc(q.l)).join(', ')}</span>`);
+ const L=s==='h'?o&&o.lh:o&&o.la,n=s==='h'?o&&o.nh:o&&o.na,w=s==='h'?'חזנות':'עלייה';
+ out.push(L?`<span class="${wkAgo(L.d)<=3?'w':''}">${w} אחרונה: ${agoT(L.d)} (${esc(L.l)})</span> · ${n} בשנה`:`עוד לא ${s==='h'?'היה חזן':'עלה'} מאז שהרשימה נשמרת`);
+ if(o&&o.nx)out.push('משובץ גם ל-'+(+o.nx.d.slice(8))+'/'+(+o.nx.d.slice(5,7)));
+ return out.join(' · ')}
+function fairList(){const k=fairS,L=[...FM.entries()].filter(([,o])=>!fairQ||o.p.includes(fairQ));
+ const last=o=>(k==='h'?o.lh:o.la),now=new Set(['a','h'].flatMap(x=>kibE[x].filter(q=>q.p.trim()).map(q=>fKey(q.m,q.p))));
+ L.sort(([,a],[,b])=>{const x=last(a),y=last(b);return x&&y?x.d.localeCompare(y.d)||(k==='h'?a.nh-b.nh:a.na-b.na):x?1:y?-1:a.p.localeCompare(b.p,'he')});
+ return L.length?L.map(([id,o])=>{const a=o.la,h=o.lh,cur=now.has(id);
+  return`<div class="fr"><div><b>${esc(o.p)}${cur?' <span class="pill ok">השבת</span>':''}</b><small>עלייה: ${a?`<span class="${wkAgo(a.d)<=3?'w':''}">${agoT(a.d)}</span> · ${esc(a.l)}`:'עוד לא'} · ${o.na} בשנה</small><small>חזנות: ${h?`${agoT(h.d)} · ${esc(h.l)}`:'עוד לא'} · ${o.nh} בשנה${o.nx?' · משובץ ל-'+(+o.nx.d.slice(8))+'/'+(+o.nx.d.slice(5,7)):''}</small></div>${cur?'':`<button type="button" class="cb" data-kfill="${esc(id)}">לשבץ</button>`}</div>`}).join(''):'<p class="empty">לא נמצא.</p>'}
+function fairHtml(){const f=histFrom();
+ return`<details class="card ed fairD" id="fairD"${fairOpen?' open':''}><summary><b>טבלת צדק – מי עלה מתי</b> <span class="note">· מי שהכי מזמן – למעלה</span></summary>
+  <nav class="chipb" style="margin:8px 0" aria-label="מיון"><button type="button" aria-pressed="${fairS==='a'}" data-fs="a">לפי עליות</button><button type="button" aria-pressed="${fairS==='h'}" data-fs="h">לפי חזנות</button></nav>
+  <input type="search" id="fairQ" placeholder="חיפוש שם" value="${esc(fairQ)}" aria-label="חיפוש בטבלת הצדק"><div id="fairL">${fairList()}</div>
+  <p class="note">"לשבץ" מכניס לשורה הריקה הראשונה ב${fairS==='h'?'חזנים':'עולים לתורה'}. לא נספרים: מי שהודיע "לא אהיה" וקורא התרגום.${f?' הרשימה נשמרת מ-'+(+f.slice(8))+'/'+(+f.slice(5,7))+'/'+f.slice(2,4)+'.':''}</p></details>`}
+function fairClick(b,d){
+ if(d.fs){fairS=d.fs;fairOpen=true;renderKibEd();return true}
+ if(d.kfill!=null){const o=FM.get(d.kfill);if(!o)return true;const sec=fairS==='h'?'h':'a',r=kibE[sec].find(q=>!q.p.trim()&&!isTrg(q.l));
+  if(!r){toast('אין שורה ריקה. הוסף שורה');return true}r.p=o.p;r.m=o.m||'';kibDirty=true;fairOpen=true;renderKibEd();toast((r.l?r.l+': ':'')+o.p+'. לפרסום – "עדכון"');return true}
+ return false}
 function kibWa(s,i){
  const sv=kibSaved(s,i);if(!sv||!sv.c)return;const sat=kibSats().find(x=>key(x)===kibD)||dutySat(),mm=(KX.mems||[]).find(x=>x.id===sv.m),ak=s==='a'&&alKey(kibE.a,i);
  const t=`שלום ${sv.p},\nשובצת ל*${sv.l}* (${kibRole(s,sv.l)}) בשבת ${parasha(sat)||''}, ${heb(sat)}.\nלאישור, או אם לא תהיה בשבת:\n${location.origin+location.pathname}#k=${kibD}.${s}${i}.${sv.c}`+(ak?'\n\nבקישור יש גם הקלטה של העלייה בנוסח תימן ואת הפרשה עם התרגום, ללימוד והכנה.':'');

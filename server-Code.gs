@@ -145,6 +145,7 @@ function doPost(e) {
         const was = row.st;
         row.st = b.st; row.sa = Date.now();
         P.setProperty('KIB', JSON.stringify(all));
+        try { kibLog_(d, w); } catch (err) { console.error(err); }
         if (b.st === 'no' && was !== 'no') {
           try { push_({devices: gdev_()}, 'ביטול שיבוץ: ' + row.p, row.l + ' · שבת ' + d.slice(8) + '/' + d.slice(5, 7) + ' – לא יהיה. צריך להחליף'); } catch (err) { console.error(err); }
         }
@@ -303,6 +304,7 @@ function doPost(e) {
       let js = JSON.stringify(o);
       while (Utilities.newBlob(js).getBytes().length > 8500) { const ks = Object.keys(o).filter(k => k !== d).sort(); if (!ks.length) break; delete o[ks[0]]; js = JSON.stringify(o); }
       P.setProperty('KIB', js);
+      try { kibLog_(d, o[d]); } catch (err) { console.error(err); }
       const named = v.a.concat(v.h).filter(r => r.p);
       if (b.push && named.length) {
         const md = mdev_(), personal = fresh.filter(r => r.m && md[r.m] && md[r.m].length);
@@ -364,7 +366,29 @@ function kibPub_() {
 }
 /** לגבאי: עם הקודים (לקישור אישי בוואטסאפ) ורשימת המתפללים לבחירה */
 function kibx_() {
-  return {kibFull: kib_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone}))};
+  return {kibFull: kib_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone})), hist: kibHist_()};
+}
+// היסטוריית שיבוצים לטבלת הצדק: גיליון קבוע (KIB שומר רק 5 שבתות). שורה לכל משובץ.
+const KH_H_ = ['שבת', 'סוג', 'תפקיד', 'שם', 'מתפלל id', 'מצב', 'עודכן'];
+function khSheet_() { return sheet_('היסטוריית שיבוצים', KH_H_); }
+function khDate_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).trim(); }
+/** מחליף את השורות של שבת אחת במצב העדכני שלה */
+function kibLog_(d, w) {
+  const sh = khSheet_(), v = sh.getDataRange().getValues();
+  for (let i = v.length - 1; i >= 1; i--) if (khDate_(v[i][0]) === d) sh.deleteRow(i + 1);
+  if (!w) return;
+  const now = new Date();
+  ['a', 'h'].forEach(sec => (w[sec] || []).forEach(r => {
+    if (r && r.p) sh.appendRow([txt_(d), sec, txt_(r.l), txt_(r.p), r.m || '', r.st || '', now]);
+  }));
+}
+/** שנתיים אחורה ועד השבתות המשובצות: [שבת, סוג, תפקיד, שם, מתפלל, מצב] */
+function kibHist_() {
+  const sh = khSheet_();
+  if (sh.getLastRow() <= 1) { const k = kib_(); Object.keys(k).sort().forEach(d => kibLog_(d, k[d])); }
+  const lim = Utilities.formatDate(new Date(Date.now() - 730 * 864e5), TZ, 'yyyy-MM-dd');
+  return sh.getDataRange().getValues().slice(1).map(r => [khDate_(r[0]), String(r[1]), String(r[2]), String(r[3]), String(r[4]), String(r[5])])
+    .filter(r => /^\d{4}-\d\d-\d\d$/.test(r[0]) && r[0] >= lim && r[3]).slice(-2500);
 }
 // מכשירים: מתפלל ← מכשירים (נרשם כשנפתח כרטיס/שיבוץ), וגבאים (נרשם בכניסה) – להתראות אישיות
 function mdev_() { try { return JSON.parse(P.getProperty('MDEV') || '{}') || {}; } catch (e) { return {}; } }
