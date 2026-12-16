@@ -104,6 +104,7 @@ function doPost(e) {
       }
       if (c > 0) s.appendRow([k, d, n, c, new Date()]);
       cleanup_(s);
+      try { ahSheet_().appendRow([txt_(k.slice(0, 10)), k.slice(11), d, txt_(n), c, new Date()]); } catch (err) { console.error(err); }
       const snap = snapshot_();
       const mine = snap.att.filter(r => r.k === k);
       const after = mine.reduce((x, r) => x + r.c, 0);
@@ -261,6 +262,7 @@ function doPost(e) {
       CacheService.getScriptCache().remove('duty');
     }
     if (b.a === 'kibx') return out_(Object.assign(snapshot_(), kibx_()));
+    if (b.a === 'attx') return out_(Object.assign(snapshot_(), {attx: attx_()}));
     // אזכרות: הגבאי רואה הכל, מוסיף, מתקן ומוחק
     if (b.a === 'yz' || b.a === 'yzx') {
       if (b.a === 'yz') {
@@ -341,6 +343,47 @@ function cleanup_(s) {
   const limit = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), TZ, 'yyyy-MM-dd');
   const rows = s.getDataRange().getValues();
   for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][0]).slice(0, 10) < limit) s.deleteRow(i + 1);
+}
+
+/* ===================== מי מגיע ולמי לפנות (לגבאי) ===================== */
+// "היסטוריית הגעה": שורה לכל לחיצה על "אני מגיע" / ביטול. המצב האחרון של כל מכשיר בכל תפילה קובע.
+// מתפלל מזוהה לפי המכשיר (מהקישור האישי) או לפי שם זהה לרשימת המתפללים – וכך מגיע גם הטלפון.
+const AH_H_ = ['תאריך', 'תפילה', 'מכשיר', 'שם', 'כמות', 'זמן'];
+function ahSheet_() { return sheet_('היסטוריית הגעה', AH_H_); }
+function attx_() {
+  const mem = members_(), md = mdev_(), byDev = {}, byName = {};
+  Object.keys(md).forEach(id => (md[id] || []).forEach(dv => { byDev[dv] = id; }));
+  mem.forEach(m => { byName[m.name.trim()] = m; });
+  const memById = {};
+  mem.forEach(m => { memById[m.id] = m; });
+  const who = (dev, name) => {
+    const m = memById[byDev[dev]] || byName[String(name || '').trim()];
+    return m ? {pk: m.id, n: m.name, ph: m.phone} : {pk: 'dev:' + dev, n: String(name || '').trim(), ph: ''};
+  };
+  const t = today_(), lim = Utilities.formatDate(new Date(Date.now() - 56 * 864e5), TZ, 'yyyy-MM-dd');
+  // המצב האחרון לכל (תאריך, תפילה, מכשיר)
+  const last = {};
+  ahSheet_().getDataRange().getValues().slice(1).forEach(r => {
+    const d = dstr_(r[0]);
+    if (d < lim || d >= t) return;
+    last[d + '|' + r[1] + '|' + r[2]] = {d: d, pid: String(r[1]), dev: String(r[2]), n: String(r[3]), c: +r[4] || 0};
+  });
+  const agg = {};
+  Object.keys(last).forEach(key => {
+    const x = last[key];
+    if (x.c <= 0) return;
+    const w = who(x.dev, x.n), g = (agg[x.pid] = agg[x.pid] || {}), o = (g[w.pk] = g[w.pk] || {pk: w.pk, n: w.n, ph: w.ph, ds: {}, last: ''});
+    o.ds[x.d] = 1;
+    if (x.d > o.last) { o.last = x.d; if (!o.ph && x.n) o.n = x.n; }
+  });
+  const reg = {};
+  Object.keys(agg).forEach(pid => {
+    reg[pid] = Object.keys(agg[pid]).map(k => agg[pid][k]).map(o => ({pk: o.pk, n: o.n, ph: o.ph, cnt: Object.keys(o.ds).length, last: o.last}))
+      .sort((a, b) => b.cnt - a.cnt || (a.last < b.last ? 1 : -1)).slice(0, 30);
+  });
+  const now = attRows_().filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
+    .map(r => Object.assign({k: String(r[0]), d: String(r[1]), c: +r[3]}, who(String(r[1]), String(r[2]))));
+  return {now: now, reg: reg};
 }
 
 /* ===================== תורנויות שבת ===================== */

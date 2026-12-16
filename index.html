@@ -211,6 +211,8 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
   <div id="edList"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="addPr">תפילה קבועה</button><button id="addOne">תפילה לתאריך מסוים</button><button class="pri" id="saveCfg">שמירה</button></div>
   <div class="msg" id="cfgMsg"></div>
+  <h3>מי מגיע ולמי לפנות</h3>
+  <div class="form" id="attEd"></div>
   <h3>עולים לתורה וחזנים</h3>
   <div class="form" id="kibEd"></div>
   <h3>תורנויות שבת</h3>
@@ -519,7 +521,7 @@ function renderNews(){
  $('anns').innerHTML=S.ann.length?S.ann.map(d=>`<article class="card an hl"><h3>${esc(d.title)}${+d.at>seenAtOpen?'<span class="new">חדש</span>':''}</h3>${d.body?`<p>${esc(d.body)}</p>`:''}<div class="meta"><span>${d.at?esc(new Date(+d.at).toLocaleDateString('he-IL',{timeZone:TZ,day:'numeric',month:'long'})):''}</span>${pin?`<button data-del="${esc(d.id)}">מחיקה</button>`:''}</div></article>`).join(''):'<p class="empty">אין הודעות כרגע.</p>';
 }
 function renderDesk(){
- if(!pin)return;$('toFin').hidden=!isA();renderKibEd();renderDutyEd();renderYzEd();renderShiEd();renderAlfEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
+ if(!pin)return;$('toFin').hidden=!isA();renderAttEd();renderKibEd();renderDutyEd();renderYzEd();renderShiEd();renderAlfEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
  $('parasha').value=(S.cfg&&S.cfg.parasha)||'';$('candle').value=S.cfg&&S.cfg.candle!=null?S.cfg.candle:20;
  $('edList').innerHTML=draft.map((p,i)=>`<div class="card ed" data-i="${i}">
   <div class="r"><input type="text" data-f="name" value="${esc(p.name)}" aria-label="שם התפילה"><button data-rm="${i}" aria-label="מחיקה">✕</button></div>
@@ -537,7 +539,9 @@ function demoDuty(){if(DEMO_DUTY)return JSON.parse(JSON.stringify(DEMO_DUTY));co
  return{rows:[m,n].flatMap((x,j)=>ROLES.map((r,i)=>({m:x,r:r.id,p:P[(i+j)%5],b:P[(i+j+1)%5]}))),tasks:[{r:'prep',w:'לפני כניסת שבת',t:'שעון שבת: לכוון מזגנים ותאורה לפי שעות השבת'},{r:'prep',w:'לפני כניסת שבת',t:'לחלק עלוני פרשת השבוע'},{r:'kitchen',w:'בזמן ההפטרה',t:'לפנות ולסדר את פינת הקפה'},{r:'s3',w:'אחרי מוסף',t:'להכניס את הארוחה לתנור'},{r:'mev',w:'הכנה',t:'לפרוס מפות על השולחנות'}]}}
 function demoKib(){const P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי','חיים קורח'];
  return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i],m:i?'':'m0',c:'demo'+i,st:i===1?'ok':''})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8],c:'demoh'+i})),n:''}}}
-const demoHist=d=>{const M=demoMems(),out=[],t=dutySat();if(M.length)for(let w=1;w<=20;w++){const sd=key(addD(t,-7*w));KIB_A.forEach((l,i)=>{if((w*3+i)%4===0)return;const m=M[(w*5+i*7)%M.length];out.push([sd,'a',l,m.name,m.id,''])});const h=M[(w*11)%M.length];out.push([sd,'h','שחרית',h.name,h.id,''])}
+const demoAttx=d=>{const M=demoMems(),reg={};const now=(d.att||[]).map(r=>{const m=M.find(x=>x.name===r.n);return{k:r.k,d:r.d,c:r.c,pk:m?m.id:'dev:'+r.d,n:r.n,ph:m?m.phone:''}});
+ for(const p of (d.cfg&&d.cfg.prayers)||[])reg[p.id]=[...M.map((m,i)=>({pk:m.id,n:m.name,ph:m.phone,cnt:8-i,last:key(addD(today(),-(i*2+1)))})),{pk:'dev:x',n:'',ph:'',cnt:2,last:key(addD(today(),-12))}];return{now,reg}},
+demoHist=d=>{const M=demoMems(),out=[],t=dutySat();if(M.length)for(let w=1;w<=20;w++){const sd=key(addD(t,-7*w));KIB_A.forEach((l,i)=>{if((w*3+i)%4===0)return;const m=M[(w*5+i*7)%M.length];out.push([sd,'a',l,m.name,m.id,''])});const h=M[(w*11)%M.length];out.push([sd,'h','שחרית',h.name,h.id,''])}
  for(const[sd,k]of Object.entries(d.kib||{}))for(const sec of['a','h'])(k[sec]||[]).forEach(r=>{if(r.p)out.push([sd,sec,r.l,r.p,r.m||'',r.st||''])});return out},
 demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone}));
 function demoLoad(){
@@ -588,13 +592,14 @@ async function api(body){
    else if(body.a==='kib'){d.kib=d.kib||{};const old=d.kib[body.d]||{},f=(x,s)=>(x||[]).filter(r=>r.l||r.p).map(r=>{const o={l:r.l,p:(r.p||'').trim(),m:r.m||''},w=(old[s]||[]).find(q=>q.p===o.p&&(q.m||'')===o.m);if(o.p){o.c=w&&w.c||Math.random().toString(36).slice(2,10);if(w&&w.st)o.st=w.st}return o});const v={a:f(body.al,'a'),h:f(body.hz,'h'),n:body.n||''};if(v.a.length||v.h.length||v.n)d.kib[body.d]=v;else delete d.kib[body.d]}
    else if(body.a==='kibme'){const w=(d.kib||{})[body.d],r=w&&w[body.s]&&w[body.s][body.i];if(!r||!r.p)throw new Error('bad');const fm=(LS.get('mk_demo_fin',{members:[]}).members||[]).find(m=>m.tok===body.tok);if(!(body.c&&body.c===r.c)&&!(fm&&fm.id===r.m))throw new Error('kib');if(body.st)r.st=body.st;LS.set('mk_demo',d);return{ok:true,...d,row:{l:r.l,p:r.p,st:r.st||''}}}
    else if(body.a==='kibx')return{ok:true,...d,kibFull:d.kib||{},mems:demoMems(),hist:demoHist(d)}
+   else if(body.a==='attx')return{ok:true,...d,kid:demoKidPub(d),bank:demoBank(),attx:demoAttx(d)}
    else if(body.a==='duty'){d.duty=d.duty||demoDuty();d.duty.rows=d.duty.rows.filter(r=>r.m!==body.m);for(const[r,v]of Object.entries(body.as||{}))if(v.p||v.b)d.duty.rows.push({m:body.m,r,p:v.p,b:v.b})}LS.set('mk_demo',d)}
   return{ok:true,...d,kid:demoKidPub(d),bank:demoBank(),...(body&&body.a==='kib'?{kibFull:d.kib,mems:demoMems(),hist:demoHist(d)}:{})};
  }
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if('bank'in j)S.bank=j.bank;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.hist)KX.hist=j.hist;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if('bank'in j)S.bank=j.bank;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.hist)KX.hist=j.hist;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk();else if(pin&&cur==='desk')renderAttEd()}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -619,7 +624,7 @@ function tab(t){
  const nt=t==='desk'||t==='fin'||t==='kid'?'news':t==='card'||t==='study'?'home':t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===nt?'page':'false'));
- cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
+ cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad();attxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
  if(t==='fin'){renderFin();finLoad()}if(t==='card'){renderCard();loadCard()}window.scrollTo(0,0);
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
@@ -1348,6 +1353,25 @@ function renderCard(){
  <h3 style="margin:20px 0 8px">תנועות</h3><div class="card">${ledger(C.tx,false)}</div>
  ${miss?`<p class="note">${miss===1?'יש תשלום אחד שהקבלה עליו':'יש '+miss+' תשלומים שהקבלה עליהם'} עדיין בטיפול הגזבר.</p>`:''}<p class="note">שאלה או טעות בכרטיס? פנה לגזבר בית הכנסת.</p>${isIOS&&!standalone?`<div class="card hl" style="margin-top:16px"><b>יש לך את האפליקציה במסך הבית?</b><p class="note" style="margin:6px 0 10px">באייפון היא לא רואה את מה שנפתח כאן בספארי. מעתיקים את הקישור, פותחים את האפליקציה, ובמסך הבית לוחצים "חיבור לאפליקציה" ומדביקים.</p><button class="pri" id="copyCard">העתקת הקישור</button></div>`:''}`;
 }
+
+/* ===== מי מגיע ולמי לפנות (עמדת הגבאי): מי אישר, ומי בדרך כלל מגיע ועוד לא אישר – עם חיוג ווואטסאפ ===== */
+let AX=null,attP='';
+async function attxLoad(){if(demo&&!pin)return;try{const j=await api({a:'attx',pin});AX=j.attx||{now:[],reg:{}};renderAttEd()}catch(e){}}
+function attPrs(){const out=[],t=today(),now=Date.now();for(let i=0;i<2;i++){const a=addD(t,i);for(const p of onDay(a))if(p.ms>now-30*6e4)out.push({p,i})}return out}
+const dAgo=s=>{const[a,b,c]=today(),[x,y,z]=s.split('-').map(Number),n=Math.round((Date.UTC(a,b-1,c)-Date.UTC(x,y-1,z))/864e5);return n<=1?'אתמול':n<7?'לפני '+n+' ימים':n<14?'לפני שבוע':'לפני '+Math.round(n/7)+' שבועות'};
+function renderAttEd(){const el=$('attEd');if(!el)return;const L=attPrs();
+ if(!L.length){el.innerHTML='<p class="empty">אין תפילות היום ומחר.</p>';return}
+ if(!L.some(x=>x.p.k===attP))attP=L[0].p.k;
+ const{p,i}=L.find(x=>x.p.k===attP),c=cnt(p.k),need=Math.max(0,10-c.n),now=AX?AX.now.filter(r=>r.k===p.k):[];
+ const conf=c.who.map(r=>{const x=now.find(q=>q.d===r.d);return{n:(x&&x.n)||r.n,c:+r.c,ph:x?x.ph:'',pk:x?x.pk:'dev:'+r.d}}),pks=new Set(conf.map(x=>x.pk));
+ const reg=AX?(AX.reg[p.id]||[]).filter(x=>!pks.has(x.pk)):null,when=(i?'מחר':'היום')+' ב-'+hm(p.ms);
+ const acts=(ph,n)=>ph?`<div class="acts"><a class="cb" href="tel:${esc(ph)}">חיוג</a><a class="cb cwa" href="https://wa.me/${waNum(ph)}?text=${encodeURIComponent(`שלום ${n||''},\n${need?'חסרים '+need+' למניין':'נשמח לראותך ב'} ${p.name} ${when} בבית הכנסת משכן שלום. תוכל להגיע?\nאפשר לאשר באפליקציה: ${location.origin+location.pathname}#prayers`)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:'';
+ el.innerHTML=`<select id="attSel" aria-label="תפילה">${L.map(({p:q,i:j})=>{const n=cnt(q.k).n;return`<option value="${esc(q.k)}" ${q.k===attP?'selected':''}>${esc(q.name)} · ${j?'מחר':'היום'} ${hm(q.ms)} · ${n>=10?'✓ יש מניין':'חסרים '+(10-n)}</option>`}).join('')}</select>
+ <div class="card ed"><b>מאשרים (${c.n}${need?' · חסרים '+need:' · ✓ יש מניין'})</b>${conf.length?conf.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}${x.c>1?' <small style="display:inline">+'+(x.c-1)+' אורחים</small>':''}</b></div>${acts(x.ph,x.n)}</div>`).join(''):'<p class="note">עוד אף אחד לא אישר.</p>'}</div>
+ <div class="card ed"><b>מגיעים בדרך כלל ועוד לא אישרו</b> <span class="note">· 8 השבועות האחרונים</span>${!reg?'<p class="note">טוען…</p>':reg.length?reg.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}</b><small>${x.cnt} ${x.cnt===1?'פעם':'פעמים'} · אחרון ${dAgo(x.last)}${x.ph?'':' · אין טלפון'}</small></div>${acts(x.ph,x.n)}</div>`).join(''):'<p class="note">אין עדיין היסטוריה לתפילה הזו. הרשימה מתמלאת ככל שמאשרים הגעה באפליקציה.</p>'}</div>
+ <button type="button" id="attRef">רענון</button>
+ <p class="note">טלפון מופיע למי שברשימת המתפללים (לפי הקישור האישי או שם זהה). מי שלא כתב שם מופיע כ"מתפלל".</p>`;
+ $('attSel').onchange=e=>{attP=e.target.value;renderAttEd()};$('attRef').onclick=()=>{refresh();attxLoad()}}
 
 /* ===== תרומה בהעברה בנקאית: התורם מעביר ומדווח, הגזבר בודק בבנק ומפיק קבלה בתקבול ===== */
 const DCATS=['תרומה כללית','תשלום יתרה','נדר','קידוש / סעודה שלישית','הנצחה / אזכרה','אחר'];
