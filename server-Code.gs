@@ -77,7 +77,7 @@ function snapshot_() {
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_(), roles: roles_()};
+  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_(), roles: roles_(), bank: bank_()};
 }
 
 function doGet(e) {
@@ -131,6 +131,13 @@ function doPost(e) {
       if (r.ok && b.dev) devAdd_(r.id, clip_(b.dev, 30));
       return out_(r);
     }
+
+    // תרומה בהעברה בנקאית: התורם מדווח, הגזבר בודק בבנק ומפיק קבלה בתקבול
+    if (b.a === 'don') {
+      const r = donAdd_(b);
+      return out_(r.err ? {ok: false, err: r.err} : {ok: true, id: r.id, mine: donMine_(clip_(b.dev, 30))});
+    }
+    if (b.a === 'donst') return out_({ok: true, mine: donMine_(clip_(b.dev, 30))});
 
     // שיבוץ לעלייה/חזנות: המתפלל מאשר או מודיע שלא יהיה. זיהוי לפי הקישור האישי (tok) או קוד השיבוץ (c)
     if (b.a === 'kibme') {
@@ -202,6 +209,7 @@ function doPost(e) {
       if (role !== 'gabbai') log_(role, 'כניסה', '');
       if ((role === 'gabbai' || role === 'admin') && b.dev) gdevAdd_(clip_(b.dev, 30));
       if ((role === 'kid' || role === 'admin') && b.dev) kdevAdd_(clip_(b.dev, 30));
+      if ((role === 'treasurer' || role === 'admin') && b.dev) tdevAdd_(clip_(b.dev, 30));
       return out_({ok: true, role: role});
     }
 
@@ -518,7 +526,7 @@ const KIND_ = {pledge: 'התחייבות', pay: 'תשלום', open: 'יתרת פ
 const KIND_REV_ = {'התחייבות': 'pledge', 'תשלום': 'pay', 'יתרת פתיחה': 'open', 'ביטול': 'void'};
 const ROLE_HE_ = {treasurer: 'גזבר', chair: 'יו״ר', gabbai: 'גבאי', admin: 'מנהל על', kid: 'אחראי קידושים'};
 let ACTOR_ = 'treasurer'; // מי מבצע את פעולת הכספים הנוכחית (גזבר או מנהל על)
-const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'void', 'rcpt', 'retok'];
+const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'void', 'rcpt', 'retok', 'donok', 'donno', 'donrc', 'bank'];
 
 function memSheet_() { return sheet_('מתפללים', MEM_H_); }
 function txSheet_() { return sheet_('תנועות', TX_H_); }
@@ -560,7 +568,9 @@ function fin_(role) {
   const mem = members_().map(m => role === 'treasurer' || role === 'admin' ? m : {id: m.id, name: m.name, phone: m.phone, note: m.note});
   const log = logSheet_().getDataRange().getValues().slice(1).slice(-300).reverse()
     .map(r => ({at: ms_(r[0]), who: String(r[1]), act: String(r[2]), det: String(r[3])}));
-  return {ok: true, role: role, members: mem, tx: txs_(), log: log};
+  const full = role === 'treasurer' || role === 'admin';
+  const dons = dons_().slice(-300).reverse().map(x => full ? x : Object.assign({}, x, {idn: ''}));
+  return {ok: true, role: role, members: mem, tx: txs_(), log: log, dons: dons, bank: bank_()};
 }
 function card_(tok) {
   if (!/^[a-f0-9]{32}$/.test(tok)) return {ok: false, err: 'card'};
@@ -568,7 +578,8 @@ function card_(tok) {
   if (!m) return {ok: false, err: 'card'};
   const tx = txs_().filter(t => t.m === m.id)
     .map(t => ({id: t.id, date: t.date, k: t.k, cat: t.cat, desc: t.desc, dr: t.dr, cr: t.cr, meth: t.meth, rcpt: t.rcpt, ref: t.ref, at: t.at}));
-  return {ok: true, id: m.id, name: m.name, tx: tx};
+  const dons = dons_().filter(x => x.m === m.id).slice(-10).reverse().map(donPub_);
+  return {ok: true, id: m.id, name: m.name, tx: tx, dons: dons};
 }
 function rowOf_(s, id) {
   const rows = s.getDataRange().getValues();
@@ -636,6 +647,7 @@ function finAct_(b) {
     log_(ACTOR_, 'ביטול ' + (KIND_[t.k] || ''), name + ' · ' + (t.dr || t.cr) + ' ₪ · ' + t.date + ' · סיבה: ' + reason);
     return {id: id};
   }
+  if (b.a === 'donok' || b.a === 'donno' || b.a === 'donrc' || b.a === 'bank') return donAct_(b);
   if (b.a === 'rcpt') {
     const no = clip_(String(b.no || '').trim(), 20), s = txSheet_(), f = rowOf_(s, b.id);
     if (!f || String(f.r[4]) !== KIND_.pay) return {err: 'bad'};
@@ -645,6 +657,107 @@ function finAct_(b) {
     return {id: String(b.id)};
   }
   return {err: 'bad'};
+}
+
+/* ===================== תרומה בהעברה בנקאית ===================== */
+// התורם מעביר לחשבון העמותה ומדווח באפליקציה. הגזבר מקבל התראה, בודק בבנק, מפיק קבלה בתקבול ורושם את מספרה.
+// קבלה לא יוצאת לפני שהגזבר אישר שהכסף הגיע (כל קבלה לפי סעיף 46 מדווחת לרשות המסים). הת״ז גלויה רק לגזבר ולמנהל העל.
+const DON_H_ = ['id', 'זמן דיווח', 'שם לקבלה', 'ת״ז', 'טלפון', 'מייל', 'סכום', 'תאריך העברה', 'מטרה', 'הערה', 'מתפלל id', 'מכשיר', 'מצב', 'קבלה', 'טופל ע״י', 'זמן טיפול', 'הערת גזבר', 'תנועה id'];
+const DON_CATS_ = ['תרומה כללית', 'תשלום יתרה', 'נדר', 'קידוש / סעודה שלישית', 'הנצחה / אזכרה', 'אחר'];
+const DON_TX_CAT_ = {'תרומה כללית': 'תרומה', 'נדר': 'נדר', 'קידוש / סעודה שלישית': 'תרומה', 'הנצחה / אזכרה': 'הקדשה', 'אחר': 'אחר'};
+const DON_ST_ = {'ממתין': 'new', 'התקבל': 'ok', 'לא נמצא': 'no'};
+function donSheet_() { return sheet_('דיווחי העברה', DON_H_); }
+function tdev_() { try { return JSON.parse(P.getProperty('TDEV') || '[]') || []; } catch (e) { return []; } }
+function tdevAdd_(dev) { const l = tdev_().filter(x => x !== dev); l.unshift(dev); P.setProperty('TDEV', JSON.stringify(l.slice(0, 6))); }
+function bank_() { try { return JSON.parse(P.getProperty('BANK') || 'null'); } catch (e) { return null; } }
+/** ספרת ביקורת של ת״ז / ח״פ */
+function idOk_(v) {
+  v = String(v || '');
+  if (!/^\d{5,9}$/.test(v)) return false;
+  v = ('000000000' + v).slice(-9);
+  let sum = 0;
+  for (let i = 0; i < 9; i++) { let d = +v[i] * (i % 2 + 1); sum += d > 9 ? d - 9 : d; }
+  return sum % 10 === 0;
+}
+function dons_() {
+  return donSheet_().getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
+    id: String(r[0]), at: ms_(r[1]), name: String(r[2]), idn: String(r[3]), phone: String(r[4]), email: String(r[5]),
+    amt: +r[6] || 0, date: dstr_(r[7]), cat: String(r[8]), note: String(r[9]), m: String(r[10]), dev: String(r[11]),
+    st: DON_ST_[String(r[12])] || 'new', rc: String(r[13]), by: String(r[14]), dt: ms_(r[15]), why: String(r[16]), tx: String(r[17])
+  }));
+}
+function donPub_(x) { return {id: x.id, amt: x.amt, date: x.date, cat: x.cat, st: x.st, rc: x.rc, why: x.st === 'no' ? x.why : ''}; }
+function donMine_(dev) { return dev ? dons_().filter(x => x.dev === dev).slice(-10).reverse().map(donPub_) : []; }
+function donAdd_(b) {
+  const c = CacheService.getScriptCache(), dev = clip_(b.dev, 30);
+  if (+(c.get('donh') || 0) >= 40 || (dev && +(c.get('dond' + dev) || 0) >= 6)) return {err: 'many'};
+  const amt = Math.round(+b.amt * 100) / 100, date = String(b.date || ''), cat = String(b.cat || ''), norc = !!b.norc;
+  const name = clip_(String(b.name || '').trim(), 50), idn = String(b.idn || '').replace(/\D/g, '');
+  const phone = clip_(String(b.phone || '').replace(/[^\d+]/g, ''), 15), email = clip_(String(b.email || '').trim(), 80);
+  const lim = Utilities.formatDate(new Date(Date.now() - 90 * 864e5), TZ, 'yyyy-MM-dd'), tmr = Utilities.formatDate(new Date(Date.now() + 864e5), TZ, 'yyyy-MM-dd');
+  if (!(amt >= 1 && amt <= 100000) || !/^\d{4}-\d\d-\d\d$/.test(date) || date < lim || date > tmr || DON_CATS_.indexOf(cat) < 0 || name.length < 2) return {err: 'bad'};
+  if (!norc && !idOk_(idn)) return {err: 'idn'};
+  if (!norc && !phone && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return {err: 'contact'};
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return {err: 'contact'};
+  let mid = '';
+  if (b.tok) { const r = card_(String(b.tok)); if (r.ok) mid = r.id; }
+  const id = 'd' + uid_();
+  donSheet_().appendRow([id, new Date(), txt_(name), norc ? '' : txt_(idn), txt_(phone), txt_(email), amt, txt_(date), cat,
+    clip_(String(b.note || '').trim(), 120), mid, dev, 'ממתין', '', '', '', '', '']);
+  c.put('donh', String(+(c.get('donh') || 0) + 1), 3600);
+  if (dev) c.put('dond' + dev, String(+(c.get('dond' + dev) || 0) + 1), 3600);
+  try { push_({devices: tdev_()}, 'דיווח על העברה: ' + name, amt + ' ₪ · ' + cat + ' · לבדוק בבנק ולהפיק קבלה'); } catch (err) { console.error(err); }
+  return {id: id};
+}
+/** פעולות הגזבר על דיווחי העברה ופרטי החשבון */
+function donAct_(b) {
+  if (b.a === 'bank') {
+    const f = k => clip_(String((b.bank || {})[k] || '').trim(), k === 'x' ? 200 : 60);
+    const v = {n: f('n'), b: f('b'), br: f('br'), ac: f('ac'), x: f('x')};
+    if (!v.n && !v.ac) P.deleteProperty('BANK'); else P.setProperty('BANK', JSON.stringify(v));
+    log_(ACTOR_, 'פרטי חשבון לתרומות', v.ac ? v.b + ' · ' + v.br + ' · ' + v.ac : '(נמחק)');
+    return null;
+  }
+  const s = donSheet_(), f = rowOf_(s, b.id);
+  if (!f) return {err: 'bad'};
+  const x = dons_().filter(d => d.id === String(b.id))[0], rc = clip_(String(b.rc || '').trim(), 20);
+  const who = ROLE_HE_[ACTOR_], tell = (t, c) => { if (x.dev) try { push_({devices: [x.dev]}, t, c); } catch (err) { console.error(err); } };
+  if (b.a === 'donrc') {
+    if (x.st !== 'ok' || !rc) return {err: 'bad'};
+    s.getRange(f.i, 14).setValue(txt_(rc));
+    if (x.tx) { const t = rowOf_(txSheet_(), x.tx); if (t) txSheet_().getRange(t.i, 11).setValue(txt_(rc)); }
+    log_(ACTOR_, 'קבלה להעברה', x.name + ' · ' + x.amt + ' ₪ · ' + rc);
+    tell('הקבלה על התרומה יצאה ✓', 'קבלה מס׳ ' + rc + ' על ' + x.amt + ' ₪. תודה רבה!');
+    return {id: x.id};
+  }
+  if (x.st !== 'new') return {err: 'done'};
+  if (b.a === 'donno') {
+    const why = clip_(String(b.why || '').trim(), 80);
+    if (!why) return {err: 'bad'};
+    s.getRange(f.i, 13, 1, 5).setValues([['לא נמצא', '', who, new Date(), why]]);
+    log_(ACTOR_, 'העברה לא נמצאה', x.name + ' · ' + x.amt + ' ₪ · ' + why);
+    tell('לגבי ההעברה ששלחת', 'הגזבר: ' + why + '. אפשר לפנות אליו לבירור');
+    return {id: x.id};
+  }
+  // donok: הכסף הגיע. אם התורם מתפלל ברשימה – נרשם בכרטיס שלו (התחייבות + תשלום, או רק תשלום ליתרה)
+  let mid = String(b.m || '');
+  const m = mid ? members_().filter(q => q.id === mid)[0] : null;
+  if (mid && !m) return {err: 'bad'};
+  let txid = '';
+  if (m) {
+    const desc = clip_(x.cat === 'קידוש / סעודה שלישית' ? x.cat : (x.note || ''), 80);
+    if (x.cat !== 'תשלום יתרה') {
+      txSheet_().appendRow(['t' + uid_(), txt_(x.date), m.id, m.name, KIND_.pledge, DON_TX_CAT_[x.cat] || 'תרומה', desc, x.amt, 0, '', '', '', who, new Date()]);
+    }
+    txid = 't' + uid_();
+    txSheet_().appendRow([txid, txt_(x.date), m.id, m.name, KIND_.pay, '', 'העברה בנקאית · דיווח באפליקציה', 0, x.amt, 'העברה', txt_(rc), '', who, new Date()]);
+  }
+  s.getRange(f.i, 11).setValue(m ? m.id : '');
+  s.getRange(f.i, 13, 1, 4).setValues([['התקבל', txt_(rc), who, new Date()]]);
+  s.getRange(f.i, 18).setValue(txid);
+  log_(ACTOR_, 'העברה התקבלה', x.name + ' · ' + x.amt + ' ₪ · ' + x.cat + (m ? ' · נרשם בכרטיס של ' + m.name : '') + (rc ? ' · קבלה ' + rc : ''));
+  tell('התרומה התקבלה ✓', x.amt + ' ₪ · ' + (rc ? 'קבלה מס׳ ' + rc + ' נשלחת אליך מתקבול' : 'הקבלה תישלח אליך בקרוב') + '. תודה רבה!');
+  return {id: x.id};
 }
 
 /* ===================== התראות ===================== */
