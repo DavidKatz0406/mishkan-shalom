@@ -169,6 +169,13 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .an h3{font-size:21px}.an p{margin:6px 0 0;white-space:pre-wrap}
 .an .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
 .an .meta button{min-height:36px;font-size:14px}
+.evr{margin-top:12px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.evr .evt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.evr .evt small{color:var(--mute)}
+.evr .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.evr .go{min-height:48px;padding:0 18px;font-weight:700}.evr .go.on{background:var(--ok,#1f9d63);color:#fff;border-color:transparent}
+.evr .stpr{display:inline-flex;align-items:center;gap:6px}.evr .stpr button{min-width:44px;min-height:44px;font-size:20px;padding:0}.evr .stpr b{min-width:22px;text-align:center;font-size:18px}
+.evr details{margin-top:10px}.evr summary{cursor:pointer;font-size:14px;color:var(--mute)}
+.evn{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}.evn button{min-height:52px;font-size:20px;font-weight:700}
 .glink{display:block;margin:26px auto 0;background:transparent;border:0;color:var(--mute);text-decoration:underline}
 </style>
 <section class="view" id="v-news"><div class="wrap" style="padding-top:20px">
@@ -228,11 +235,14 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
   <h3>הודעה חדשה</h3>
   <form class="form" id="annForm">
     <input type="text" id="annT" placeholder="כותרת" maxlength="80" required>
-    <textarea id="annB" rows="3" placeholder="פרטים: שיעור, שמחה, שינוי בזמנים…" maxlength="800"></textarea>
+    <textarea id="annB" rows="5" placeholder="פרטים: שיעור, שמחה, שינוי בזמנים… (*כוכביות* = מודגש)" maxlength="1200"></textarea>
+    <label class="chk"><input type="checkbox" id="annRsvp"> בקשת אישור הגעה (שמחה, אירוע)</label>
+    <label id="annEvL" hidden>תאריך האירוע – אחריו האישור נסגר<input type="date" id="annEv"></label>
     <label class="chk"><input type="checkbox" id="annPush" checked> שליחת התראה לטלפונים של המתפללים</label>
     <button class="pri" type="submit">פרסום</button>
   </form>
   <div class="msg" id="annMsg"></div>
+  <div id="evEd"></div>
   <button class="glink" id="toFin" hidden>מעבר לתרומות (מנהל על)</button>
   <button class="glink" id="logout">יציאה מעמדת הגבאי</button>
 </div></section>
@@ -482,7 +492,7 @@ function renderHome(){
  $('shabWrap').innerHTML=ytH+`<div class="card hl"><h2 style="margin:0">שבת${par?' '+esc(par):''}</h2><div class="shab"><div>הדלקת נרות<b>${hm(zf.candle)}</b></div><div>יציאת השבת<b>${hm(zs.tzeit)}</b></div></div></div>`;
  const cw=$('cardWrap');cw.hidden=false;if(!cardTok)cw.innerHTML='<button class="glink" id="linkCard">יש לך קישור לכרטיס התרומות? חיבור לאפליקציה</button>';else{const b=C?C.tx.reduce((s,t)=>s+t.cr-t.dr,0):0;cw.innerHTML=`<button class="card mrow" id="myCard"><div><b>הכרטיס שלי</b><div class="note">תרומות, תשלומים וקבלות</div></div><span class="${balCls(b)}">${C?balTxt(b):'…'}</span></button>`}
  renderKib();renderComHome();renderDuty();
- const an=S.ann[0];$('lastAnn').innerHTML=an?`<h2>הודעה אחרונה</h2><div class="card hl"><h3 style="font-size:20px">${esc(an.title)}${+an.at>seen()?'<span class="new">חדש</span>':''}</h3>${an.body?`<p style="margin:6px 0 0;white-space:pre-wrap">${esc(an.body)}</p>`:''}</div>`:'';
+ const an=S.ann[0];$('lastAnn').innerHTML=an?`<h2>הודעה אחרונה</h2><div class="card hl"><h3 style="font-size:20px">${esc(an.title)}${+an.at>seen()?'<span class="new">חדש</span>':''}</h3>${an.body?`<p style="margin:6px 0 0;white-space:pre-wrap">${fmtB(an.body)}</p>`:''}${evHtml(an)}</div>`:'';
 }
 function renderPrayers(){
  const t=today();let h='';for(let i=0;i<7;i++){const a=addD(t,i);h+=`<button aria-pressed="${i===sel}" data-day="${i}"><b>${i?DN[wday(a)]:'היום'}</b><span>${a[2]}/${a[1]}</span></button>`}
@@ -518,10 +528,10 @@ function renderZmanim(){
  $('zmanim').innerHTML=rows.map(([l,v,k])=>`<div class="${k?'k':''}${v<now?' past':''}"><span>${l}</span><b>${hm(v)}</b></div>`).join('');drawArc();
 }
 function renderNews(){
- $('anns').innerHTML=S.ann.length?S.ann.map(d=>`<article class="card an hl"><h3>${esc(d.title)}${+d.at>seenAtOpen?'<span class="new">חדש</span>':''}</h3>${d.body?`<p>${esc(d.body)}</p>`:''}<div class="meta"><span>${d.at?esc(new Date(+d.at).toLocaleDateString('he-IL',{timeZone:TZ,day:'numeric',month:'long'})):''}</span>${pin?`<button data-del="${esc(d.id)}">מחיקה</button>`:''}</div></article>`).join(''):'<p class="empty">אין הודעות כרגע.</p>';
+ $('anns').innerHTML=S.ann.length?S.ann.map(d=>`<article class="card an hl"><h3>${esc(d.title)}${+d.at>seenAtOpen?'<span class="new">חדש</span>':''}</h3>${d.body?`<p>${fmtB(d.body)}</p>`:''}${evHtml(d)}<div class="meta"><span>${d.at?esc(new Date(+d.at).toLocaleDateString('he-IL',{timeZone:TZ,day:'numeric',month:'long'})):''}</span>${pin?`<button data-del="${esc(d.id)}">מחיקה</button>`:''}</div></article>`).join(''):'<p class="empty">אין הודעות כרגע.</p>';
 }
 function renderDesk(){
- if(!pin)return;$('toFin').hidden=!isA();renderAttEd();renderKibEd();renderDutyEd();renderYzEd();renderShiEd();renderAlfEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
+ if(!pin)return;$('toFin').hidden=!isA();renderAttEd();renderEvEd();renderKibEd();renderDutyEd();renderYzEd();renderShiEd();renderAlfEd();if(!draft)draft=JSON.parse(JSON.stringify((S.cfg&&S.cfg.prayers)||[]));
  $('parasha').value=(S.cfg&&S.cfg.parasha)||'';$('candle').value=S.cfg&&S.cfg.candle!=null?S.cfg.candle:20;
  $('edList').innerHTML=draft.map((p,i)=>`<div class="card ed" data-i="${i}">
   <div class="r"><input type="text" data-f="name" value="${esc(p.name)}" aria-label="שם התפילה"><button data-rm="${i}" aria-label="מחיקה">✕</button></div>
@@ -587,7 +597,9 @@ async function api(body){
  if(demo){const d=demoComInit(demoLoad());
   if(body&&['yzme','yz','yzx','kidv','kid','kidx','shi','alfon','alfx','alfh'].includes(body.a)){const x=demoCom(d,JSON.parse(JSON.stringify(body)));LS.set('mk_demo',d);return{ok:true,...d,kid:demoKidPub(d),bank:demoBank(),...x}}
   if(body){if(body.a==='rsvp'){d.att=d.att.filter(r=>!(r.k===body.k&&r.d===body.d));if(body.c>0)d.att.push({k:body.k,d:body.d,n:body.n,c:body.c})}
-   else if(body.a==='cfg')d.cfg=body.cfg;else if(body.a==='ann')d.ann.unshift({id:'a'+Date.now(),title:body.title,body:body.body,at:Date.now()});
+   else if(body.a==='cfg')d.cfg=body.cfg;else if(body.a==='ann')d.ann.unshift({id:'a'+Date.now(),title:body.title,body:body.body,at:Date.now(),rsvp:!!body.rsvp,ev:body.rsvp?body.ev||'':''});
+   else if(body.a==='arsvp'){const an=d.ann.find(x=>x.id===body.id);if(!an||!an.rsvp)throw new Error('bad');if(an.ev&&an.ev<key(today()))throw new Error('past');d.aatt=(d.aatt||[]).filter(r=>!(r.a===body.id&&r.d===body.d));if(body.c>0)d.aatt.push({a:body.id,d:body.d,n:body.n,c:body.c})}
+   else if(body.a==='evx'){const M=demoMems(),o={};for(const r of d.aatt||[]){const m=M.find(x=>x.name===r.n);(o[r.a]=o[r.a]||[]).push({d:r.d,n:r.n,c:r.c,ph:m?m.phone:'',at:Date.now()})}return{ok:true,...d,kid:demoKidPub(d),bank:demoBank(),evx:o}}
    else if(body.a==='delann')d.ann=d.ann.filter(x=>x.id!==body.id);
    else if(body.a==='kib'){d.kib=d.kib||{};const old=d.kib[body.d]||{},f=(x,s)=>(x||[]).filter(r=>r.l||r.p).map(r=>{const o={l:r.l,p:(r.p||'').trim(),m:r.m||''},w=(old[s]||[]).find(q=>q.p===o.p&&(q.m||'')===o.m);if(o.p){o.c=w&&w.c||Math.random().toString(36).slice(2,10);if(w&&w.st)o.st=w.st}return o});const v={a:f(body.al,'a'),h:f(body.hz,'h'),n:body.n||''};if(v.a.length||v.h.length||v.n)d.kib[body.d]=v;else delete d.kib[body.d]}
    else if(body.a==='kibme'){const w=(d.kib||{})[body.d],r=w&&w[body.s]&&w[body.s][body.i];if(!r||!r.p)throw new Error('bad');const fm=(LS.get('mk_demo_fin',{members:[]}).members||[]).find(m=>m.tok===body.tok);if(!(body.c&&body.c===r.c)&&!(fm&&fm.id===r.m))throw new Error('kib');if(body.st)r.st=body.st;LS.set('mk_demo',d);return{ok:true,...d,row:{l:r.l,p:r.p,st:r.st||''}}}
@@ -599,7 +611,7 @@ async function api(body){
  const r=body?await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}):await fetch(API_URL+'?t='+Date.now());
  const j=await r.json();if(!j.ok)throw new Error(j.err||'שגיאה');return j;
 }
-function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if('bank'in j)S.bank=j.bank;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.hist)KX.hist=j.hist;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk();else if(pin&&cur==='desk')renderAttEd()}
+function apply(j){S.cfg=j.cfg||DEFAULT_CFG;S.ann=j.ann||[];S.att=j.att||[];S.aatt=j.aatt||[];if(j.duty)S.duty=j.duty;if(j.kib)S.kib=j.kib;if(j.yz)S.yz=j.yz;if(j.kid)S.kid=j.kid;if(j.kinfo)S.kinfo=j.kinfo;if(j.shi)S.shi=j.shi;if(j.roles)S.roles=j.roles;if('bank'in j)S.bank=j.bank;if(j.kibFull)KX.kibFull=j.kibFull;if(j.mems)KX.mems=j.mems;if(j.hist)KX.hist=j.hist;if(j.vapid)S.vapid=j.vapid;LS.set('mk_cache',S);if(cur==='news')markSeen();renderAll();updDot();if(pin&&!draft)renderDesk();else if(pin&&cur==='desk'){renderAttEd();renderEvEd()}}
 async function refresh(){if(busy)return;try{apply(await api())}catch(e){toast('אין חיבור. מוצג מידע אחרון.')}}
 
 /* ===== פעולות ===== */
@@ -624,7 +636,7 @@ function tab(t){
  const nt=t==='desk'||t==='fin'||t==='kid'?'news':t==='card'||t==='study'?'home':t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===nt?'page':'false'));
- cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad();attxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
+ cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad();attxLoad();evxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
  if(t==='fin'){renderFin();finLoad()}if(t==='card'){renderCard();loadCard()}window.scrollTo(0,0);
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
@@ -634,6 +646,9 @@ document.addEventListener('click',e=>{
  if(comClick(b,d))return;if(fairClick(b,d))return;if(donClick(b,d))return;
  if(d.tab)return tab(d.tab);
  if(d.go){const c=cnt(d.go).mine;return rsvp(d.go,c?0:1)}
+ if(d.ev){return d.c==='0'?(confirm('לבטל את אישור ההגעה?')&&evRsvp(d.ev,0)):evAsk(d.ev)}
+ if(d.evc){const c=acnt(d.evc).mine;return evRsvp(d.evc,Math.max(1,Math.min(20,c+(+d.d))))}
+ if(d.evn){const v=$('evNm').value.trim();if(!v)return $('evNm').focus();me.name=v;LS.set('mk_me',me);closeSheet();return evRsvp(d.evid,+d.evn)}
  if(d.inc){const c=cnt(d.inc).mine;return rsvp(d.inc,Math.max(1,Math.min(9,c+(+d.d))))}
  if(d.day!=null){sel=+d.day;return renderPrayers()}
  if(d.jump){sel=0;selPr=d.jump;tab('prayers');return renderPrayers()}
@@ -697,8 +712,9 @@ $('edList').addEventListener('input',e=>{
  const f=el.dataset.f;if(f==='mode'){if(el.value==='rel'){p.rel='shkia';p.off=-15;delete p.t}else{delete p.rel;delete p.off;p.t='07:00'}return renderDesk()}
  if(f==='off')p.off=+el.value||0;else if(f)p[f]=el.value;
 });
-$('annForm').addEventListener('submit',e=>{e.preventDefault();const title=$('annT').value.trim(),body=$('annB').value.trim();if(!title)return;$('annMsg').textContent='מפרסם…';
- api({a:'ann',title,body,pin,push:$('annPush').checked}).then(j=>{apply(j);$('annT').value='';$('annB').value='';$('annMsg').textContent='פורסם ✓'}).catch(()=>$('annMsg').textContent='הפרסום נכשל')});
+$('annRsvp').addEventListener('change',e=>{$('annEvL').hidden=!e.target.checked});
+$('annForm').addEventListener('submit',e=>{e.preventDefault();const title=$('annT').value.trim(),body=$('annB').value.trim(),rs=$('annRsvp').checked,ev=rs?$('annEv').value:'';if(!title)return;$('annMsg').textContent='מפרסם…';
+ api({a:'ann',title,body,pin,push:$('annPush').checked,rsvp:rs,ev}).then(j=>{apply(j);$('annT').value='';$('annB').value='';$('annRsvp').checked=false;$('annEv').value='';$('annEvL').hidden=true;$('annMsg').textContent='פורסם ✓';if(rs)evxLoad()}).catch(()=>$('annMsg').textContent='הפרסום נכשל')});
 window.addEventListener('hashchange',()=>{if(takeCardHash())return tab('card');if(takeKibHash())return tab('home');tab(location.hash.slice(1)||'home')});
 
 /* ===== הודעות שלא נקראו ===== */
@@ -1353,6 +1369,31 @@ function renderCard(){
  <h3 style="margin:20px 0 8px">תנועות</h3><div class="card">${ledger(C.tx,false)}</div>
  ${miss?`<p class="note">${miss===1?'יש תשלום אחד שהקבלה עליו':'יש '+miss+' תשלומים שהקבלה עליהם'} עדיין בטיפול הגזבר.</p>`:''}<p class="note">שאלה או טעות בכרטיס? פנה לגזבר בית הכנסת.</p>${isIOS&&!standalone?`<div class="card hl" style="margin-top:16px"><b>יש לך את האפליקציה במסך הבית?</b><p class="note" style="margin:6px 0 10px">באייפון היא לא רואה את מה שנפתח כאן בספארי. מעתיקים את הקישור, פותחים את האפליקציה, ובמסך הבית לוחצים "חיבור לאפליקציה" ומדביקים.</p><button class="pri" id="copyCard">העתקת הקישור</button></div>`:''}`;
 }
+
+/* ===== הודעה עם אישור הגעה (שמחה, אירוע): המתפלל מאשר עם מספר משתתפים, הגבאי רואה רשימה עם טלפונים ===== */
+const fmtB=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+function acnt(id){let n=0,who=[],mine=0;for(const r of S.aatt||[])if(r.a===id&&+r.c>0){n+=+r.c;who.push(r);if(r.d===me.id)mine=+r.c}return{n,who,mine}}
+const evPast=d=>!!(d.ev&&d.ev<key(today()));
+const evDay=ev=>{const[y,m,dd]=ev.split('-').map(Number);const w=wday([y,m,dd]);return`${w===6?'שבת':'יום '+DAYN[w]} ${dd}/${m}`};
+function evHtml(d){if(!d||!d.rsvp)return'';const c=acnt(d.id),past=evPast(d),id=esc(d.id);
+ return`<div class="evr"><div class="evt"><b>${c.who.length?`אישרו ${c.who.length} · ${c.n} משתתפים`:'עוד לא אישרו'}</b>${d.ev?`<small>${past?'האירוע עבר · ':''}${evDay(d.ev)}</small>`:''}</div>
+ ${past?'':c.mine?`<div class="act"><button class="go on" data-ev="${id}" data-c="0">✓ מגיעים</button><span class="stpr"><small>משתתפים:</small><button data-evc="${id}" data-d="-1" aria-label="פחות" ${c.mine<=1?'disabled':''}>−</button><b>${c.mine}</b><button data-evc="${id}" data-d="1" aria-label="עוד">+</button></span></div>`:`<div class="act"><button class="go" data-ev="${id}" data-c="1">אישור הגעה</button></div>`}
+ ${c.who.length?`<details><summary>מי מגיע (${c.who.length})</summary><div class="chips">${c.who.map(r=>`<span>${esc(r.n||'מתפלל')}${+r.c>1?' · '+r.c:''}</span>`).join('')}</div></details>`:''}</div>`}
+function evAsk(id){
+ sheet(`<h3>כמה תגיעו?</h3><p class="note">כולל אותך. אפשר לשנות אחר כך.</p><input id="evNm" maxlength="30" placeholder="שם (יוצג לבעלי השמחה)" value="${esc(me.name)}"><div class="evn">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-evn="${n}" data-evid="${esc(id)}">${n}</button>`).join('')}</div><div class="r"><button type="button" data-close>ביטול</button></div>`)}
+async function evRsvp(id,c){
+ const had=acnt(id).mine;S.aatt=(S.aatt||[]).filter(r=>!(r.a===id&&r.d===me.id));if(c>0)S.aatt.push({a:id,d:me.id,n:me.name,c});renderAll();
+ if(c>0&&!had){confetti();toast('תודה! נרשמת')}else if(!c)toast('ההגעה בוטלה');
+ if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+ busy=true;try{apply(await api({a:'arsvp',id,d:me.id,n:me.name,c}))}catch(e){toast(e.message==='past'?'האירוע כבר עבר':'השמירה נכשלה, נסה שוב');busy=false;refresh()}finally{busy=false}}
+let EVX=null;
+async function evxLoad(){if(!pin||!S.ann.some(a=>a.rsvp))return renderEvEd();try{const j=await api({a:'evx',pin});EVX=j.evx||{};renderEvEd()}catch(e){}}
+function renderEvEd(){const el=$('evEd');if(!el)return;const L=S.ann.filter(a=>a.rsvp);
+ if(!L.length){el.innerHTML='';return}
+ el.innerHTML=`<h3>אישורי הגעה לאירועים</h3>`+L.map(a=>{const rows=EVX?(EVX[a.id]||[]):acnt(a.id).who.map(r=>({...r,ph:''})),n=rows.reduce((x,r)=>x+(+r.c||0),0),past=evPast(a);
+  const txt=`${a.title}${a.ev?' · '+evDay(a.ev):''}\nאישרו ${rows.length} · ${n} משתתפים\n\n`+rows.map(r=>`${r.n||'מתפלל'} – ${r.c}${r.ph?' · '+r.ph:''}`).join('\n');
+  return`<div class="card ed"><div class="fr" style="border:0;padding-top:0"><div><b>${esc(a.title)}</b><small>${a.ev?evDay(a.ev)+(past?' · עבר':'')+' · ':''}אישרו ${rows.length} · <b style="display:inline">${n} משתתפים</b></small></div>${rows.length?`<button type="button" class="cb" data-copy="${esc(txt)}">העתקת הרשימה</button>`:''}</div>
+  ${rows.length?rows.map(r=>`<div class="fr"><div><b>${esc(r.n||'מתפלל')} · ${+r.c}</b>${r.ph?'':'<small>אין טלפון ברשימת המתפללים</small>'}</div>${r.ph?`<div class="acts" style="margin:0"><a class="cb" href="tel:${esc(r.ph)}">חיוג</a><a class="cb cwa" href="https://wa.me/${waNum(r.ph)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:''}</div>`).join(''):'<p class="note">עוד אף אחד לא אישר.</p>'}</div>`}).join('')+(EVX?'':'<p class="note">טוען טלפונים…</p>')}
 
 /* ===== מי מגיע ולמי לפנות (עמדת הגבאי): מי אישר, ומי בדרך כלל מגיע ועוד לא אישר – עם חיוג ווואטסאפ ===== */
 let AX=null,attP='';

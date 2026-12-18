@@ -21,7 +21,7 @@ const DEFAULT_CFG = {parasha: '', candle: 20, prayers: [
 /** הרץ פעם אחת מתוך העורך: יוצר גיליונות וקוד גבאי */
 function setup() {
   sheet_('הגעה', ['מפתח', 'מכשיר', 'שם', 'כמות', 'עודכן']);
-  sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']);
+  annSheet_();
   if (!P.getProperty('CFG')) P.setProperty('CFG', JSON.stringify(DEFAULT_CFG));
   if (!P.getProperty('PIN')) P.setProperty('PIN', '1234');
   Logger.log('מוכן. קוד הגבאי הנוכחי: ' + P.getProperty('PIN'));
@@ -71,13 +71,17 @@ function attRows_() { return sheet_('הגעה', ['מפתח', 'מכשיר', 'שם
 
 function snapshot_() {
   const t = today_();
-  const ann = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']).getDataRange().getValues().slice(1)
-    .map(r => ({id: String(r[0]), title: String(r[1]), body: String(r[2]), at: +r[3] || 0}))
+  const ann = annSheet_().getDataRange().getValues().slice(1)
+    .map(r => ({id: String(r[0]), title: String(r[1]), body: String(r[2]), at: +r[3] || 0, rsvp: String(r[4] || '') === 'כן', ev: dstr_(r[5])}))
     .sort((a, b) => b.at - a.at).slice(0, 30);
+  const evIds = {};
+  ann.forEach(a => { if (a.rsvp) evIds[a.id] = 1; });
+  const aatt = evRows_().filter(r => evIds[String(r[0])] && +r[3] > 0)
+    .map(r => ({a: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
   const att = attRows_()
     .filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => ({k: String(r[0]), d: String(r[1]), n: String(r[2]), c: +r[3]}));
-  return {ok: true, cfg: cfg_(), ann, att, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_(), roles: roles_(), bank: bank_()};
+  return {ok: true, cfg: cfg_(), ann, att, aatt, vapid: vapidPublic_(), duty: duty_(), kib: kibPub_(), yz: yzPub_(), kid: kidPub_(), kinfo: kinfo_(), shi: shi_(), roles: roles_(), bank: bank_()};
 }
 
 function doGet(e) {
@@ -92,6 +96,18 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents || '{}');
 
+    if (b.a === 'arsvp') {
+      const id = clip_(b.id, 30), d = clip_(b.d, 30), n = clip_(String(b.n || '').trim(), 30), c = Math.max(0, Math.min(20, Math.floor(+b.c || 0)));
+      if (!id || !d || (c > 0 && !n)) return out_({ok: false, err: 'bad'});
+      const an = annSheet_().getDataRange().getValues().slice(1).filter(r => String(r[0]) === id)[0];
+      if (!an || String(an[4] || '') !== 'כן') return out_({ok: false, err: 'bad'});
+      const ev = dstr_(an[5]);
+      if (ev && ev < today_()) return out_({ok: false, err: 'past'});
+      const s = evSheet_(), rows = s.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][0]) === id && String(rows[i][1]) === d) s.deleteRow(i + 1);
+      if (c > 0) s.appendRow([id, d, txt_(n), c, new Date()]);
+      return out_(snapshot_());
+    }
     if (b.a === 'rsvp') {
       const k = clip_(b.k, 40), d = clip_(b.d, 30), n = clip_(b.n, 30), c = Math.max(0, Math.min(9, Math.floor(+b.c || 0)));
       if (!/^\d{4}-\d\d-\d\d\|[\w-]+$/.test(k) || !d) return out_({ok: false, err: 'bad'});
@@ -246,8 +262,8 @@ function doPost(e) {
       }));
     }
     if (b.a === 'ann') {
-      const title = clip_(b.title, 80), body = clip_(b.body, 800);
-      sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']).appendRow(['a' + Date.now(), title, body, Date.now()]);
+      const title = clip_(b.title, 80), body = clip_(b.body, 1200), ev = /^\d{4}-\d\d-\d\d$/.test(String(b.ev || '')) ? String(b.ev) : '';
+      annSheet_().appendRow(['a' + Date.now() + Math.random().toString(36).slice(2, 5), txt_(title), txt_(body), Date.now(), b.rsvp ? 'כן' : '', txt_(b.rsvp ? ev : '')]);
       if (b.push) { try { push_({all: true}, title, body || 'הודעה חדשה מהגבאים'); } catch (err) { console.error(err); } }
     }
     if (b.a === 'duty') {
@@ -263,6 +279,7 @@ function doPost(e) {
     }
     if (b.a === 'kibx') return out_(Object.assign(snapshot_(), kibx_()));
     if (b.a === 'attx') return out_(Object.assign(snapshot_(), {attx: attx_()}));
+    if (b.a === 'evx') return out_(Object.assign(snapshot_(), {evx: evx_()}));
     // אזכרות: הגבאי רואה הכל, מוסיף, מתקן ומוחק
     if (b.a === 'yz' || b.a === 'yzx') {
       if (b.a === 'yz') {
@@ -327,7 +344,7 @@ function doPost(e) {
       return out_(Object.assign(snapshot_(), kibx_()));
     }
     if (b.a === 'delann') {
-      const s = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן']);
+      const s = annSheet_();
       const rows = s.getDataRange().getValues();
       for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][0]) === String(b.id)) s.deleteRow(i + 1);
     }
@@ -350,16 +367,17 @@ function cleanup_(s) {
 // מתפלל מזוהה לפי המכשיר (מהקישור האישי) או לפי שם זהה לרשימת המתפללים – וכך מגיע גם הטלפון.
 const AH_H_ = ['תאריך', 'תפילה', 'מכשיר', 'שם', 'כמות', 'זמן'];
 function ahSheet_() { return sheet_('היסטוריית הגעה', AH_H_); }
-function attx_() {
-  const mem = members_(), md = mdev_(), byDev = {}, byName = {};
+function whoFn_() {
+  const mem = members_(), md = mdev_(), byDev = {}, byName = {}, memById = {};
   Object.keys(md).forEach(id => (md[id] || []).forEach(dv => { byDev[dv] = id; }));
-  mem.forEach(m => { byName[m.name.trim()] = m; });
-  const memById = {};
-  mem.forEach(m => { memById[m.id] = m; });
-  const who = (dev, name) => {
+  mem.forEach(m => { byName[m.name.trim()] = m; memById[m.id] = m; });
+  return (dev, name) => {
     const m = memById[byDev[dev]] || byName[String(name || '').trim()];
     return m ? {pk: m.id, n: m.name, ph: m.phone} : {pk: 'dev:' + dev, n: String(name || '').trim(), ph: ''};
   };
+}
+function attx_() {
+  const who = whoFn_();
   const t = today_(), lim = Utilities.formatDate(new Date(Date.now() - 56 * 864e5), TZ, 'yyyy-MM-dd');
   // המצב האחרון לכל (תאריך, תפילה, מכשיר)
   const last = {};
@@ -384,6 +402,26 @@ function attx_() {
   const now = attRows_().filter(r => String(r[0]).slice(0, 10) >= t && +r[3] > 0)
     .map(r => Object.assign({k: String(r[0]), d: String(r[1]), c: +r[3]}, who(String(r[1]), String(r[2]))));
   return {now: now, reg: reg};
+}
+
+/* ===================== הודעה עם אישור הגעה (שמחות, אירועים) ===================== */
+// "הודעות": id | כותרת | תוכן | זמן | אישור הגעה ("כן") | תאריך האירוע (אחריו נסגר האישור)
+// "אישורי הגעה לאירועים": הודעה id | מכשיר | שם | כמות | עודכן – שורה אחת לכל מכשיר בכל אירוע
+function annSheet_() {
+  const s = sheet_('הודעות', ['id', 'כותרת', 'תוכן', 'זמן', 'אישור הגעה', 'תאריך האירוע']);
+  if (s.getLastColumn() < 6) s.getRange(1, 5, 1, 2).setValues([['אישור הגעה', 'תאריך האירוע']]);
+  return s;
+}
+function evSheet_() { return sheet_('אישורי הגעה לאירועים', ['הודעה id', 'מכשיר', 'שם', 'כמות', 'עודכן']); }
+function evRows_() { return evSheet_().getDataRange().getValues().slice(1); }
+function evx_() {
+  const who = whoFn_(), o = {};
+  evRows_().forEach(r => {
+    if (!(+r[3] > 0)) return;
+    const id = String(r[0]), w = who(String(r[1]), String(r[2]));
+    (o[id] = o[id] || []).push({d: String(r[1]), n: String(r[2]) || w.n, c: +r[3], ph: w.ph, at: r[4] instanceof Date ? r[4].getTime() : 0});
+  });
+  return o;
 }
 
 /* ===================== תורנויות שבת ===================== */
