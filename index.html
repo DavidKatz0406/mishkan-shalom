@@ -316,6 +316,10 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .push button{flex:none;background:var(--char);color:var(--gold);border-color:var(--char)}
 .new{background:var(--bad);color:#fff;font-size:12px;padding:2px 8px;border-radius:99px;margin-inline-start:8px;vertical-align:middle;font-family:Assistant;font-weight:700}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;min-height:0}
+.scanb{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-bottom:12px;padding:12px 14px;border-radius:16px}.scanb .e{font-size:28px;flex:none}.scanb b{display:block;font-size:17px}.scanb small{color:var(--mute)}
+.scnh{display:flex;gap:12px;align-items:center;margin-bottom:10px}.scnh img{width:76px;height:100px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;flex:none;padding:0}.scnh button{padding:0;border:0;background:none;flex:none;min-height:0}
+.scr{padding:10px 12px;margin-bottom:8px;border-radius:16px;display:grid;gap:8px}.scr.sx{opacity:.55}.scr.wn{border-color:var(--gold)}.scr input,.scr select{margin:0}.scr label{font-size:13px;color:var(--mute)}.scr1{display:grid;grid-template-columns:auto minmax(0,1fr) 104px;gap:8px;align-items:center}.scr1 .chk{min-height:40px;gap:6px;font-weight:700;color:inherit;font-size:15px;white-space:nowrap}
+.scsum{border-width:2px;border-color:var(--char)}.scsum .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.scsum .acts button{flex:1 1 auto;min-height:46px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
 .sheet .card{width:min(520px,100%);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease}
@@ -586,11 +590,16 @@ function demoFin(b){
  if(b.a==='retok'){mem(b.id).tok=tok();lg('קישור אישי חדש',mem(b.id).name)}
  if(b.a==='tx'){const dr=b.k==='pledge'||(b.k==='open'&&b.side!=='credit')?b.amt:0;id='t'+uid();d.tx.push({id,date:b.date,m:b.m,k:b.k,dr,cr:dr?0:b.amt,cat:b.cat||'',desc:b.desc||'',meth:b.meth||'',rcpt:b.rcpt||'',ref:'',at:Date.now()});lg('רישום '+KN[b.k],mem(b.m).name+' · '+b.amt+' ₪')}
  if(b.a==='void'){const t=d.tx.find(x=>x.id===b.id);if(!t||t.k==='void'||d.tx.some(x=>x.ref===t.id))throw new Error('bad');id='t'+uid();d.tx.push({...t,id,k:'void',dr:t.cr,cr:t.dr,desc:'ביטול: '+b.reason,rcpt:'',ref:t.id,at:Date.now()});lg('ביטול '+KN[t.k],mem(t.m).name+' · סיבה: '+b.reason)}
+ if(b.a==='scan'){if(role!=='treasurer'&&role!=='admin')throw new Error('role');const R=(when,kind,what,amt,run,o={})=>({when,date:o.date||'',kind,what,amt,note:o.note||'',run,unsure:!!o.u});
+  return{ok:true,scan:{name:'סעדיה חובב',bal:460,notes:'שורה אחת מחוקה בכרטיס (36 ₪) – דילגתי עליה.',rows:[R('יתרה מכרטיס קודם','balance_debt','',240,240),R('בראשית','pledge','עלייה',52,292),R('נח','pledge','מי שבירך',36,328),
+   R('3.11.26','payment','מזומן',200,128,{date:'2026-11-03',note:'קבלה 1077'}),R('וישלח','pledge','עליה',180,318,{u:1}),R('5.12.26','pledge','עלייה',52,360,{date:'2026-12-05'}),R('כ"ה כסלו','pledge','נדר חנוכה',100,460)]}}}
+ if(b.a==='txb'){for(const x of b.rows){const dr=x.k==='pledge'||(x.k==='open'&&x.side!=='credit')?x.amt:0;d.tx.push({id:'t'+uid()+Math.random().toString(36).slice(2,5),date:x.date,m:b.m,k:x.k,dr,cr:dr?0:x.amt,cat:x.k==='pledge'?x.cat:'',desc:x.desc||'',meth:x.k==='pay'?x.meth:'',rcpt:x.k==='pay'?x.rcpt:'',ref:'',at:Date.now()})}lg('רישום מכרטיס מצולם',mem(b.m).name+' · '+b.rows.length+' שורות');id=b.m}
  if(b.a==='rcpt'){const t=d.tx.find(x=>x.id===b.id);t.rcpt=b.no;lg('קבלה',mem(t.m).name+' · '+b.no)}
  LS.set('mk_demo_fin',d);return{ok:true,role,id,tx:d.tx,log:d.log,bank:d.bank,dons:d.dons.slice().reverse().map(x=>role==='chair'?{...x,idn:''}:x),members:role!=='chair'?d.members:d.members.map(({tok,...m})=>m)};
 }
 async function api(body){
- if(demo&&body&&['card','who','fin','mem','delmem','tx','void','rcpt','retok','don','donst','donok','donno','donrc','bank'].includes(body.a)){
+ if(demo&&body&&body.a==='scan')await new Promise(r=>setTimeout(r,1500));
+ if(demo&&body&&['card','who','fin','mem','delmem','tx','txb','scan','void','rcpt','retok','don','donst','donok','donno','donrc','bank'].includes(body.a)){
   if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':body.pin==='333333'?'admin':body.pin==='777777'?'kid':'gabbai'};
   return demoFin(JSON.parse(JSON.stringify(body)));
  }
@@ -692,6 +701,11 @@ document.addEventListener('click',e=>{
  if(d.cp){const m=F.members.find(x=>x.id===d.cp);if(m&&navigator.clipboard)navigator.clipboard.writeText(cardUrl(m)).then(()=>toast('הקישור הועתק ✓'),()=>toast('ההעתקה נכשלה'));return}
  if(d.rt){if(!confirm('ליצור קישור חדש? הקישור הקודם יפסיק לעבוד.'))return;return fapi({a:'retok',id:d.rt}).then(()=>{toast('נוצר קישור חדש ✓');renderFin();memSheet(d.rt)}).catch(()=>{})}
  if(b.id==='addMem')return memForm('');
+ if(b.id==='scanGo')return $('scanF').click();
+ if(b.id==='scSave')return scanSave(b);
+ if(b.id==='scX'){if(!confirm('לבטל את הצילום? שום דבר לא יירשם.'))return;SC=null;fsub='entry';return renderFin()}
+ if(b.id==='scBal'){if(!confirm('לרשום רק את היתרה האחרונה מהכרטיס, כיתרת פתיחה?'))return;SC.rows=[{on:true,k:'open',side:SC.bal>0?'debt':'credit',when:'יתרה אחרונה בכרטיס',iso:'',date:key(today()),est:false,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.abs(SC.bal),unsure:false,run:null,dup:false,chk:false}];scanDup();return renderFin()}
+ if(b.id==='scImg')return sheet(`<img src="${SC.url}" alt="הכרטיס שצולם" style="width:100%;border-radius:12px"><div class="r"><button type="button" data-close>סגירה</button></div>`);
  if(b.id==='finOut')return finLogout();
  if(b.id==='repPrint')return window.print();
  if(b.id==='repCsv')return repCsv();
@@ -1205,10 +1219,11 @@ function finLoad(){if(fin&&!fbusy)fapi({a:'fin'}).then(renderFin).catch(()=>{})}
 function renderFin(){
  if(!fin)return;const T=isT(),nd=(F.dons||[]).filter(x=>x.st==='new').length,dt=['don','העברות'+(nd?' ('+nd+')':'')],subs=T?[['entry','רישום'],dt,['mem','מתפללים'],['rep','דוח שנתי'],['log','יומן']]:[['mem','מתפללים'],dt,['rep','דוח שנתי'],['log','יומן']];
  if(isA())subs.push(['desk','עמדת הגבאי']);
- if(!subs.some(s=>s[0]===fsub)||fsub==='desk')fsub=subs[0][0];
+ if(fsub==='scan'&&!(SC&&T))fsub='entry';
+ if(fsub!=='scan'&&(!subs.some(s=>s[0]===fsub)||fsub==='desk'))fsub=subs[0][0];
  $('finTitle').textContent=isA()?'מנהל על · תרומות':T?'עמדת הגזבר':'תרומות · יו״ר';
- $('finNav').innerHTML=subs.map(([k,l])=>`<button data-fs="${k}" aria-pressed="${fsub===k}">${l}</button>`).join('');
- $('finBody').innerHTML=fsub==='entry'?entryHTML():fsub==='don'?donAdmHtml():fsub==='mem'?memHTML():fsub==='rep'?repHTML():logHTML();
+ $('finNav').innerHTML=subs.map(([k,l])=>`<button data-fs="${k}" aria-pressed="${fsub===k||(fsub==='scan'&&k==='entry')}">${l}</button>`).join('');
+ $('finBody').innerHTML=fsub==='scan'?scanHTML():fsub==='entry'?entryHTML():fsub==='don'?donAdmHtml():fsub==='mem'?memHTML():fsub==='rep'?repHTML():logHTML();
  if(fsub==='mem')memList();if(fsub==='entry')entryBal();
 }
 
@@ -1217,7 +1232,8 @@ function entryHTML(){
  if(E.auto!==false)E.desc=occasion(E.date);
  const ms=F.members.slice().sort(byName),k=E.k;
  const rec=recent.map(id=>F.tx.find(t=>t.id===id)).filter(Boolean),vm=voidMap(F.tx);
- return`<form class="form card" id="txF">
+ return`<button type="button" class="card scanb" id="scanGo"><span class="e" aria-hidden="true">📷</span><span><b>צילום כרטיס נייר</b><small>הנתונים נקראים מהתמונה ומגיעים אליך לבדיקה לפני הרישום</small></span></button><input type="file" id="scanF" accept="image/*" hidden>
+ <form class="form card" id="txF">
  <div class="subnav" role="group" aria-label="סוג הרישום">${['pledge','pay','open'].map(x=>`<button type="button" data-tk="${x}" aria-pressed="${k===x}">${KN[x]}</button>`).join('')}</div>
  <label>מתפלל<select id="txM" required><option value="">בחירה…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${E.m===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="+">＋ מתפלל חדש…</option></select></label>
  <div class="note" id="txBal"></div>
@@ -1240,6 +1256,105 @@ async function submitTx(e){
  if(E.k==='open')body.side=$('txO').value;
  b.disabled=true;
  try{const j=await fapi(body);if(j.id)recent.unshift(j.id);const n=memName(E.m),bl=balOf(E.m);E.m='';renderFin();toast(`נרשם ✓ ${n}: ${balTxt(bl)}`)}catch(x){b.disabled=false}
+}
+
+/* --- צילום כרטיס נייר: Claude קורא את התמונה בשרת (scan), הגזבר בודק ומתקן, ורק אז נרשם (txb) --- */
+let SC=null;
+const HMON=[['מרחשוון','Heshvan'],['מרחשון','Heshvan'],['מנחם אב','Av'],['אדר א','Adar I'],['אדר ב','Adar II'],['חשוון','Heshvan'],['חשון','Heshvan'],['תשרי','Tishri'],['כסלו','Kislev'],['כסליו','Kislev'],['טבת','Tevet'],['שבט','Shevat'],['אדר','Adar*'],['ניסן','Nisan'],['אייר','Iyar'],['סיוון','Sivan'],['סיון','Sivan'],['תמוז','Tamuz'],['אלול','Elul'],['אב','Av']];
+const GV={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400};
+const gemV=t=>/^\d+$/.test(t)?+t:[...t].reduce((n,c)=>GV[c]?n+GV[c]:NaN,0);
+const nrm=t=>String(t||'').split(/\s+/).map(w=>w.slice(0,1)+w.slice(1).replace(/[יו]/g,'')).join(' ');
+/** 3 שנים אחורה מהיום: תאריך, תאריך עברי ושם השבת/החג – כדי לפענח "וישלח" או "כ״ג תשרי" */
+function dayTab(){const o=[],t=today();for(let i=0;i<1100;i++){const a=addD(t,-i),p={};try{for(const x of HEBF.formatToParts(new Date(Date.UTC(a[0],a[1]-1,a[2],12))))p[x.type]=x.value}catch(e){}const k=key(a);o.push({k,d:+p.day,m:p.month||'',y:+p.year%1000,o:occasion(k)})}return o}
+function whenDate(w,bound,T){
+ w=String(w||'').replace(/[״"׳'`]/g,'').replace(/\s+/g,' ').trim();if(!w)return'';
+ const le=f=>{const x=T.find(x=>x.k<=bound&&f(x));return x?x.k:''};
+ const g=w.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?$/);
+ if(g){const d=+g[1],m=+g[2];if(!g[3])return le(x=>+x.k.slice(5,7)===m&&+x.k.slice(8)===d);let y=+g[3];if(y<100)y+=2000;const k=y+'-'+pad(m)+'-'+pad(d);return!isNaN(Date.parse(k))&&new Date(k+'T12:00:00Z').toISOString().slice(0,10)===k&&k<=key(today())?k:''}
+ const ws=w.split(' '),d=gemV(ws[0]);
+ if(d>=1&&d<=30&&ws.length>1){let r=ws.slice(1).join(' ').replace(/^ב(?=[א-ת]{2})/,'');const hm=HMON.find(([h])=>r===h||r.startsWith(h+' '));
+  if(hm){const yt=r.slice(hm[0].length).trim().replace(/^ה(?=ת)/,''),y=yt?gemV(yt)%1000:0,ok=hm[1]==='Adar*'?m=>m.startsWith('Adar'):m=>m===hm[1];return le(x=>x.d===d&&ok(x.m)&&(!y||x.y===y))}}
+ const t0=w.replace(/^(שבת|פרשת|פרשה)\s+/,''),t=nrm(t0);if(t0.length<2||t0==='שבת')return'';
+ return le(x=>x.o&&(nrm(x.o)===t||nrm(x.o)==='שבת '+t||nrm(x.o.replace(/-/g,' '))==='שבת '+t||nrm(x.o).split(/[\s-]+/).includes(t)));
+}
+const effS=r=>r.k==='pledge'||(r.k==='open'&&r.side!=='credit')?-r.amt:+r.amt;
+function scanRows(s){
+ const T=dayTab(),tk=key(today()),rows=s.rows.map(x=>{
+  const k=x.kind==='payment'?'pay':x.kind.startsWith('balance')?'open':'pledge',w=String(x.what||'').replace(/עליה/,'עלייה').replace(/שבירך/,'שברך'),note=String(x.note||'');
+  const cat=CATS.find(c=>c!=='אחר'&&w.includes(c)),q=w.replace(/[׳']/g,'').replace('שיק','צק'),rc=(note.match(/קבלה\D{0,3}(\d{1,12})/)||[])[1]||'';
+  const rest=k==='pledge'?[cat?w.replace(cat,'').trim():w,note].filter(Boolean).join(' · '):k==='pay'?note.replace(/קבלה\D{0,3}\d{1,12}/,'').trim():'';
+  return{on:true,k,side:x.kind==='balance_credit'?'credit':'debt',when:x.when,iso:x.date,date:'',est:false,cat:cat||'נדר',meth:METH.find(m=>q.includes(m.replace(/[׳']/g,'')))||'מזומן',rcpt:rc,desc:rest.slice(0,80),amt:+x.amt,unsure:!!x.unsure,run:x.run,dup:false,chk:false}});
+ let b=tk;for(let i=rows.length-1;i>=0;i--){const r=rows[i];let k=r.iso&&r.iso<=tk?r.iso:whenDate(r.when,b,T);if(!k){k=b;r.est=true}r.date=k;if(k<b)b=k}
+ return rows;
+}
+/** בדיקה מול עמודת היתרה שבכרטיס: מסמן את השורה שבה החישוב מתחיל לסטות */
+function scanChk(){let c=0,off=null;for(const r of SC.rows){c-=effS(r);r.chk=false;if(r.run==null)continue;if(off==null){off=r.run-c;continue}r.chk=Math.abs(c+off-r.run)>.5}}
+function scanDup(){const vm=voidMap(F.tx);for(const r of SC.rows){const was=r.dup;r.dup=!!SC.m&&F.tx.some(t=>t.m===SC.m&&t.k===r.k&&!vm[t.id]&&t.date===r.date&&Math.abs((t.dr||t.cr)-r.amt)<.005);if(r.dup&&!was)r.on=false;if(!r.dup&&was)r.on=true}}
+function scanMatch(n){
+ const N=v=>String(v||'').replace(/[״"׳'.\-]/g,' ').replace(/\s+/g,' ').trim(),w=N(n).split(' ').filter(Boolean);if(!w.length)return'';
+ const ex=F.members.find(x=>N(x.name)===w.join(' '));if(ex)return ex.id;
+ const sc=F.members.map(x=>{const xw=N(x.name).split(' ');return{x,s:w.filter(t=>xw.includes(t)).length}}).filter(o=>o.s>=Math.min(2,w.length)).sort((a,b)=>b.s-a.s);
+ return sc.length===1||(sc.length>1&&sc[1].s<sc[0].s)?sc[0].x.id:'';
+}
+function shrinkImg(f,max){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.85);ok({b64:d.split(',')[1],url:d})};
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+const SCERR={noai:'הצילום עוד לא הופעל: צריך להזין מפתח AI בשרת (AIKEY). לפנות לדוד.',aikey:'מפתח ה-AI בשרת לא תקין או שנגמר הקרדיט. לפנות לדוד.',busy:'שירות הקריאה עמוס כרגע. נסה שוב בעוד דקה.',
+ ai:'לא הצלחתי לקרוא את הכרטיס. צלם שוב: ישר מלמעלה, באור טוב, כל הכרטיס בתוך התמונה.',max:'הגעת למכסת הצילומים היומית. אפשר להמשיך מחר.',img:'לא הצלחתי לפתוח את התמונה. נסה תמונה אחרת.',locked:'נעול לרבע שעה.',bad:'התמונה גדולה מדי או פגומה. צלם שוב.'};
+async function scanFile(f){
+ if(!f||!isT())return;
+ sheet(`<h3>קורא את הכרטיס…</h3><p class="note">זה לוקח עד חצי דקה. אל תסגור את האפליקציה.</p><div class="scnh" style="justify-content:center;margin-top:14px"><span class="e" style="font-size:40px">📷</span></div>`);
+ try{
+  const {b64,url}=await shrinkImg(f,1800);
+  const j=await api({a:'scan',pin:fin.pin,img:b64,mt:'image/jpeg'}),s=j.scan||{rows:[]};
+  if(!s.rows.length){sheet(`<h3>לא נמצאו שורות בכרטיס</h3>${s.notes?`<p>${esc(s.notes)}</p>`:''}<p class="note">צלם שוב: ישר מלמעלה, באור טוב, כל הכרטיס בתוך התמונה.</p><div class="r"><button type="button" data-close>סגירה</button></div>`);return}
+  closeSheet();SC={url,name:s.name||'',notes:s.notes||'',bal:s.bal,m:scanMatch(s.name),rows:scanRows(s)};scanDup();scanChk();fsub='scan';renderFin();window.scrollTo(0,0);
+ }catch(e){
+  if(e.message==='pin'||e.message==='role'){closeSheet();finLogout();return toast('הקוד כבר לא בתוקף. היכנס מחדש')}
+  sheet(`<h3>הצילום לא נקרא</h3><p>${esc(SCERR[e.message]||'אין חיבור. נסה שוב.')}</p><div class="r"><button type="button" data-close>סגירה</button></div>`);
+ }
+}
+function scRowHTML(r,i){
+ const tags=[r.dup?'<span class="tag w">כבר רשום בכרטיס הדיגיטלי</span>':'',r.est?'<span class="tag w">תאריך משוער – לבדוק</span>':'',r.unsure?'<span class="tag w">כתב לא ברור – לבדוק</span>':'',r.chk?`<span class="tag w">⚠ היתרה בכרטיס ${num(r.run)} לא מסתדרת</span>`:''].join('');
+ const kv=r.k==='open'?(r.side==='credit'?'openc':'open'):r.k;
+ return`<div class="card scr${r.on?'':' sx'}${r.dup||r.est||r.unsure||r.chk?' wn':''}">
+ <div class="scr1"><label class="chk"><input type="checkbox" data-sc="on" data-i="${i}" ${r.on?'checked':''}> ${i+1}</label>
+ <select data-sc="k" data-i="${i}" aria-label="סוג">${[['pledge','התחייבות'],['pay','תשלום'],['open','יתרת פתיחה – חוב'],['openc','יתרת פתיחה – זכות']].map(([v,l])=>`<option value="${v}" ${kv===v?'selected':''}>${l}</option>`).join('')}</select>
+ <input type="number" data-sc="amt" data-i="${i}" inputmode="decimal" min="1" step="any" value="${r.amt}" aria-label="סכום ₪"></div>
+ <div class="r2"><label>תאריך<input type="date" data-sc="date" data-i="${i}" max="${key(today())}" value="${esc(r.date)}"><span class="note">${r.date?esc(heb(r.date.split('-').map(Number),1)):''}</span></label>
+ ${r.k==='pledge'?`<label>סוג<select data-sc="cat" data-i="${i}">${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>`:r.k==='pay'?`<label>אמצעי<select data-sc="meth" data-i="${i}">${METH.map(c=>`<option ${r.meth===c?'selected':''}>${c}</option>`).join('')}</select></label>`:'<span></span>'}</div>
+ ${r.k==='pledge'?`<label>שבת / אירוע<input type="text" data-sc="desc" data-i="${i}" maxlength="80" value="${esc(r.desc)}" placeholder="${esc(occasion(r.date)||'למשל: שבת וישלח')}"></label>`:r.k==='pay'?`<div class="r2"><label>מספר קבלה<input type="text" data-sc="rcpt" data-i="${i}" maxlength="20" value="${esc(r.rcpt)}"></label><label>הערה<input type="text" data-sc="desc" data-i="${i}" maxlength="80" value="${esc(r.desc)}"></label></div>`:''}
+ <div class="note">בכרטיס: ${esc(r.when||'בלי תאריך')}${r.run!=null?' · יתרה '+num(r.run):''} ${tags}</div></div>`;
+}
+function scSumHTML(){
+ const s=SC,on=s.rows.filter(r=>r.on),sum=on.reduce((a,r)=>a+effS(r),0),all=s.rows.reduce((a,r)=>a+effS(r),0),cur=s.m?balOf(s.m):0;
+ const cmp=s.bal==null?'':Math.abs(-all-s.bal)<.5?`<div class="note pos">✓ סכום השורות תואם ליתרה שכתובה בכרטיס (${balTxt(-s.bal)})</div>`:`<div class="note neg">⚠ לפי השורות: ${balTxt(all)}. בכרטיס כתוב: ${balTxt(-s.bal)}. בדוק את הסכומים.</div>`;
+ const rw=n=>n===1?'שורה אחת':n+' שורות',had=s.m?F.tx.filter(t=>t.m===s.m).length:0;
+ return`${cmp}${had?'<div class="note neg">⚠ למתפלל כבר יש רישומים בכרטיס הדיגיטלי. ודא שאתה לא רושם אותם פעמיים.</div>':''}<div>יירשמו <b>${rw(on.length)}</b>${s.m?` · יתרה אחרי הרישום: <b class="${balCls(cur+sum)}">${balTxt(cur+sum)}</b>`:''}</div>
+ <div class="acts"><button class="pri" id="scSave" ${on.length&&s.m?'':'disabled'}>רישום ${rw(on.length)}</button>${s.bal?'<button id="scBal">רק היתרה האחרונה</button>':''}<button id="scX">ביטול</button></div>`;
+}
+function scanHTML(){
+ const s=SC,ms=F.members.slice().sort(byName),cur=s.m?balOf(s.m):0;
+ return`<div class="card" style="margin-bottom:10px"><div class="scnh"><button type="button" id="scImg" aria-label="הגדלת התמונה"><img src="${s.url}" alt=""></button><div><b>נקרא מהכרטיס${s.name?': '+esc(s.name):''}</b><div class="note">${s.rows.length} שורות. בדוק כל שורה מול הכרטיס ותקן לפני הרישום. שורה מסומנת בצהוב – לבדוק במיוחד.</div></div></div>
+ ${s.notes?`<p class="note">💬 ${esc(s.notes)}</p>`:''}
+ <label>מתפלל<select id="scM"><option value="">בחירה…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${s.m===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="+">＋ מתפלל חדש${s.name?': '+esc(s.name):''}…</option></select></label>
+ ${s.m?`<div class="note">יתרה נוכחית בכרטיס הדיגיטלי: <b class="${balCls(cur)}">${balTxt(cur)}</b></div>`:'<div class="note neg">בחר מתפלל לפני הרישום</div>'}</div>
+ ${s.rows.map(scRowHTML).join('')}
+ <div class="card scsum" id="scSum">${scSumHTML()}</div>`;
+}
+function scanEdit(e){
+ const t=e.target,f=t.dataset.sc,r=SC&&SC.rows[+t.dataset.i];if(!f||!r)return false;
+ if(f==='on')r.on=t.checked;else if(f==='k'){r.k=t.value==='openc'?'open':t.value;r.side=t.value==='openc'?'credit':'debt'}
+ else if(f==='amt')r.amt=Math.abs(+t.value)||0;else if(f==='date'){r.date=t.value;r.est=false}else r[f]=t.value;
+ if(e.type==='change'&&(f==='on'||f==='k'||f==='date'||f==='amt')){scanDup();scanChk();renderFin()}else if($('scSum'))$('scSum').innerHTML=scSumHTML();
+ return true;
+}
+async function scanSave(b){
+ const s=SC,on=s.rows.filter(r=>r.on),tk=key(today());if(!s.m)return toast('בחר מתפלל');
+ const bad=on.findIndex(r=>!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date)||r.date>tk);if(bad>=0)return toast('בשורה '+(s.rows.indexOf(on[bad])+1)+' חסר סכום או תאריך');
+ const rows=on.map(r=>({k:r.k,date:r.date,amt:r.amt,side:r.side,cat:r.cat,desc:r.k==='pledge'?(r.desc.trim()||occasion(r.date)):r.desc.trim(),meth:r.meth,rcpt:r.rcpt.trim()}));
+ b.disabled=true;
+ try{await fapi({a:'txb',m:s.m,rows});const m=s.m;SC=null;fsub='entry';renderFin();toast(`נרשמו ${rows.length===1?'שורה אחת':rows.length+' שורות'} ✓ ${memName(m)}: ${balTxt(balOf(m))}`);memSheet(m)}catch(x){b.disabled=false}
 }
 
 /* --- מתפללים ויתרות --- */
@@ -1266,8 +1381,8 @@ function memSheet(id){
  ${T?`<div class="acts"><button class="pri" data-pay="${esc(id)}">רישום תשלום</button><button data-pl="${esc(id)}">רישום התחייבות</button>${m.tok?`<a class="wa" style="flex:1 1 100%" href="https://wa.me/${waNum(m.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">שליחת הכרטיס בוואטסאפ</a><button data-cp="${esc(id)}">העתקת הקישור</button>`:''}<button data-edm="${esc(id)}">עריכה</button><button data-rt="${esc(id)}">קישור חדש</button>${rows.length?'':`<button data-dm="${esc(id)}">הסרה מהרשימה</button>`}</div>`:''}
  <div class="r"><button type="button" data-close>סגירה</button></div>`);
 }
-function memForm(id,after){
- const m=F.members.find(x=>x.id===id)||{name:'',phone:'',note:''};
+function memForm(id,after,pre){
+ const m=F.members.find(x=>x.id===id)||{name:pre||'',phone:'',note:''};
  sheet(`<h3>${id?'עריכת מתפלל':'מתפלל חדש'}</h3><form class="form" id="memF"><input id="mfN" maxlength="40" placeholder="שם מלא" value="${esc(m.name)}" required><input id="mfP" type="tel" maxlength="15" placeholder="טלפון (לשליחת הכרטיס בוואטסאפ)" value="${esc(m.phone)}"><input id="mfR" maxlength="100" placeholder="הערה" value="${esc(m.note)}"><div class="r"><button type="button" data-close>ביטול</button><button class="pri">שמירה</button></div></form>`);
  $('memF').onsubmit=async e=>{e.preventDefault();const name=$('mfN').value.trim();if(!name)return;e.submitter&&(e.submitter.disabled=true);
   try{const j=await fapi({a:'mem',id:id||'',name,phone:$('mfP').value.trim(),note:$('mfR').value.trim()});closeSheet();toast('נשמר ✓');after?after(j.id):renderFin()}catch(x){e.submitter&&(e.submitter.disabled=false)}};
@@ -1332,13 +1447,16 @@ function logHTML(){return`<p class="note">כל פעולה של הגזבר נרש
 $('v-fin').addEventListener('submit',e=>{if(e.target.id==='txF')submitTx(e)});
 $('v-fin').addEventListener('change',e=>{
  const id=e.target.id;
+ if(id==='scanF'){const f=e.target.files&&e.target.files[0];e.target.value='';return scanFile(f)}
+ if(id==='scM'){if(e.target.value==='+'){e.target.value=SC.m;return memForm('',nid=>{SC.m=nid||'';scanDup();renderFin()},SC.name)}SC.m=e.target.value;scanDup();return renderFin()}
+ if(scanEdit(e))return;
  if(id==='txM'){if(e.target.value==='+'){e.target.value=E.m;return memForm('',nid=>{E.m=nid||'';renderFin()})}E.m=e.target.value;return entryBal()}
  if(id==='repSel'){repP=e.target.value;return renderFin()}
  if(id==='txD'){E.date=e.target.value;if($('txH'))$('txH').textContent=heb(E.date.split('-').map(Number),1);if(E.auto!==false&&$('txS')){E.desc=occasion(E.date);$('txS').value=E.desc}return}
  if(id==='txS')E.auto=!e.target.value.trim()||e.target.value===occasion(E.date)?true:false;
  if(id&&id.startsWith('tx'))saveE();
 });
-$('v-fin').addEventListener('input',e=>{if(e.target.id==='memQ')memList()});
+$('v-fin').addEventListener('input',e=>{if(e.target.id==='memQ')memList();else if(e.target.dataset.sc&&e.target.type!=='checkbox')scanEdit(e)});
 
 /* --- כרטיס אישי למתפלל (נפתח מקישור אישי) --- */
 let cardTok=LS.get('mk_card',''),C=LS.get('mk_cardc',null);

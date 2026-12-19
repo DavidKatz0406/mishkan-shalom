@@ -91,6 +91,10 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  // צילום כרטיס: קריאה ל-Claude שלוקחת עד חצי דקה – מחוץ לנעילה, כדי לא לעכב אחרים
+  let b0 = {};
+  try { b0 = JSON.parse(e.postData.contents || '{}'); } catch (err) {}
+  if (b0.a === 'scan') return out_(scan_(b0));
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -607,7 +611,7 @@ const KIND_ = {pledge: 'התחייבות', pay: 'תשלום', open: 'יתרת פ
 const KIND_REV_ = {'התחייבות': 'pledge', 'תשלום': 'pay', 'יתרת פתיחה': 'open', 'ביטול': 'void'};
 const ROLE_HE_ = {treasurer: 'גזבר', chair: 'יו״ר', gabbai: 'גבאי', admin: 'מנהל על', kid: 'אחראי קידושים'};
 let ACTOR_ = 'treasurer'; // מי מבצע את פעולת הכספים הנוכחית (גזבר או מנהל על)
-const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'void', 'rcpt', 'retok', 'donok', 'donno', 'donrc', 'bank'];
+const FIN_ACTS_ = ['fin', 'mem', 'delmem', 'tx', 'txb', 'void', 'rcpt', 'retok', 'donok', 'donno', 'donrc', 'bank'];
 
 function memSheet_() { return sheet_('מתפללים', MEM_H_); }
 function txSheet_() { return sheet_('תנועות', TX_H_); }
@@ -668,6 +672,90 @@ function rowOf_(s, id) {
   return null;
 }
 
+/* ===== צילום כרטיס נדרים: Claude קורא את כרטיס הנייר, הגזבר בודק ומאשר =====
+   המפתח: Script Property ‏AIKEY (מפתח API של Anthropic). דוד מזין אותו בעצמו. בלעדיו הכפתור מחזיר 'noai'.
+   כלום לא נשמר כאן: מחזירים שורות לבדיקה, והשמירה עוברת ב-txb. */
+const SCAN_PROMPT_ = [
+  'You read a photo of a handwritten pledge card (כרטיס נדרים) from a Yemenite synagogue in Israel. The writing is Hebrew.',
+  'The card usually has a member name at the top and a table with columns such as: תאריך (date), פירוט (what), חובה (pledged, owed), זכות (paid), יתרה (running balance). Some cards have fewer columns or none.',
+  'Return one row per written line, top to bottom, in the order written. Do not invent lines. Skip crossed-out lines and mention them in notes.',
+  'kind: "pledge" for an amount in the חובה column or a line that is clearly a pledge (עלייה, מי שברך, נדר, הקדשה, תרומה...). "payment" for an amount in the זכות column or a line marked שולם / תשלום / קבלה. "balance_debt" or "balance_credit" for a carried-over balance line (יתרה, יתרה מועברת, מכרטיס קודם): debt when the member owes, credit when he paid ahead.',
+  'when: the date exactly as written (Gregorian like 12.10.25, a Hebrew date like כ"ג תשרי, or a parasha or holiday name like וישלח or שמחת תורה). Empty string if there is none.',
+  'date: ISO YYYY-MM-DD only when "when" is a full Gregorian date (Israeli order: day.month.year; a two-digit year means 20xx). Otherwise an empty string: do not convert Hebrew dates, parasha names or holidays.',
+  'what: a short Hebrew description as written (for example עלייה, מי שברך, נדר). For a payment: the method if written (מזומן, צ׳ק, העברה, ביט, אשראי) and any receipt number in note.',
+  'amount: the amount in shekels as a positive number.',
+  'running / has_running: the number in the יתרה column on that line, if one is written. Positive means the member owes; use a negative number if it is marked as credit (זכות). has_running is false when that cell is empty.',
+  'unsure: true when any part of the line was hard to read or you had to guess.',
+  'name: the member name on the card, or an empty string. has_balance / balance: the last balance written on the card (positive = owes).',
+  'notes: a short note in Hebrew about anything unclear, or an empty string. If the image is not a pledge card, return no rows and say so in notes.'
+].join('\n');
+const SCAN_SCHEMA_ = {
+  type: 'object', additionalProperties: false, required: ['name', 'rows', 'has_balance', 'balance', 'notes'],
+  properties: {
+    name: {type: 'string'},
+    rows: {type: 'array', items: {
+      type: 'object', additionalProperties: false,
+      required: ['when', 'date', 'kind', 'what', 'amount', 'note', 'has_running', 'running', 'unsure'],
+      properties: {
+        when: {type: 'string'}, date: {type: 'string'},
+        kind: {type: 'string', enum: ['pledge', 'payment', 'balance_debt', 'balance_credit']},
+        what: {type: 'string'}, amount: {type: 'number'}, note: {type: 'string'},
+        has_running: {type: 'boolean'}, running: {type: 'number'}, unsure: {type: 'boolean'}
+      }
+    }},
+    has_balance: {type: 'boolean'}, balance: {type: 'number'}, notes: {type: 'string'}
+  }
+};
+function scan_(b) {
+  if (locked_()) return {ok: false, err: 'locked'};
+  const role = role_(b.pin);
+  if (!role) { fail_(); return {ok: false, err: 'pin'}; }
+  if (role !== 'treasurer' && role !== 'admin') return {ok: false, err: 'role'};
+  const key = String(P.getProperty('AIKEY') || '').trim();
+  if (!key) return {ok: false, err: 'noai'};
+  const img = String(b.img || ''), mt = b.mt === 'image/png' ? 'image/png' : 'image/jpeg';
+  if (img.length < 1000 || img.length > 5e6 || !/^[A-Za-z0-9+/]+=*$/.test(img)) return {ok: false, err: 'bad'};
+  const cache = CacheService.getScriptCache(), ck = 'scan|' + today_(), used = +(cache.get(ck) || 0);
+  if (used >= 100) return {ok: false, err: 'max'};
+  cache.put(ck, String(used + 1), 21600);
+  const req = {
+    model: 'claude-opus-5-5', max_tokens: 16000, fallbacks: 'default', system: SCAN_PROMPT_,
+    output_config: {effort: 'medium', format: {type: 'json_schema', schema: SCAN_SCHEMA_}},
+    messages: [{role: 'user', content: [
+      {type: 'image', source: {type: 'base64', media_type: mt, data: img}},
+      {type: 'text', text: 'היום ' + today_() + '. קרא את כרטיס הנדרים שבתמונה.'}
+    ]}]
+  };
+  const call = withFb => UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: Object.assign({'x-api-key': key, 'anthropic-version': '2026-10-21'}, withFb ? {'anthropic-beta': 'server-side-fallback-2026-07-01'} : {}),
+    payload: JSON.stringify(withFb ? req : Object.assign({}, req, {fallbacks: undefined}))
+  });
+  let r = call(true);
+  if (r.getResponseCode() === 400) r = call(false);  // אם ה-fallback לא נתמך – בלעדיו
+  const code = r.getResponseCode();
+  if (code !== 200) {
+    console.error('scan ' + code + ' ' + r.getContentText().slice(0, 500));
+    return {ok: false, err: code === 401 || code === 403 ? 'aikey' : code === 429 || code >= 500 ? 'busy' : 'ai'};
+  }
+  let o;
+  try {
+    const j = JSON.parse(r.getContentText());
+    if (j.stop_reason === 'refusal' || j.stop_reason === 'max_tokens') return {ok: false, err: 'ai'};
+    const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    o = JSON.parse(t);
+  } catch (err) { console.error(err); return {ok: false, err: 'ai'}; }
+  const n2 = v => Math.round((+v || 0) * 100) / 100;
+  const rows = (Array.isArray(o.rows) ? o.rows : []).slice(0, 80).map(x => ({
+    when: clip_(x.when, 40), date: /^\d{4}-\d\d-\d\d$/.test(String(x.date || '')) ? String(x.date) : '',
+    kind: ['pledge', 'payment', 'balance_debt', 'balance_credit'].indexOf(x.kind) >= 0 ? x.kind : 'pledge',
+    what: clip_(x.what, 30), amt: Math.abs(n2(x.amount)), note: clip_(x.note, 80),
+    run: x.has_running ? n2(x.running) : null, unsure: !!x.unsure
+  })).filter(x => x.amt > 0 && x.amt <= 1e6);
+  log_(role, 'צילום כרטיס', clip_(o.name, 40) + ' · ' + rows.length + ' שורות');
+  return {ok: true, scan: {name: clip_(o.name, 40), rows: rows, bal: o.has_balance ? n2(o.balance) : null, notes: clip_(o.notes, 300)}};
+}
+
 /** פעולות גזבר. מחזיר {err} או {id} */
 function finAct_(b) {
   if (b.a === 'fin') return null;
@@ -717,6 +805,25 @@ function finAct_(b) {
     log_(ACTOR_, 'רישום ' + KIND_[k] + (k === 'open' ? (dr ? ' (חוב)' : ' (זכות)') : ''),
       m.name + ' · ' + amt + ' ₪ · ' + date + (cat ? ' · ' + cat : '') + (desc ? ' · ' + desc : ''));
     return {id: id};
+  }
+  if (b.a === 'txb') {
+    // כמה רישומים בבת אחת, אחרי שהגזבר בדק את מה שנקרא מכרטיס מצולם
+    const m = members_().filter(x => x.id === String(b.m || ''))[0], rows = Array.isArray(b.rows) ? b.rows : [];
+    if (!m || !rows.length || rows.length > 80) return {err: 'bad'};
+    const out = [], now = new Date(), who = ROLE_HE_[ACTOR_];
+    let pl = 0, pd = 0;
+    for (const x of rows) {
+      const k = String(x.k || ''), amt = Math.round(+x.amt * 100) / 100, date = String(x.date || '');
+      if (['pledge', 'pay', 'open'].indexOf(k) < 0 || !(amt > 0 && amt <= 1e6) || !/^\d{4}-\d\d-\d\d$/.test(date) || date > today_()) return {err: 'bad'};
+      const dr = (k === 'pledge' || (k === 'open' && x.side !== 'credit')) ? amt : 0, cr = dr ? 0 : amt;
+      if (k === 'pledge') pl += amt; if (k === 'pay') pd += amt;
+      out.push(['t' + uid_(), txt_(date), m.id, m.name, KIND_[k], k === 'pledge' ? clip_(x.cat, 20) : '', clip_(String(x.desc || '').trim(), 80), dr, cr,
+        k === 'pay' ? clip_(x.meth, 20) : '', k === 'pay' ? txt_(clip_(String(x.rcpt || '').trim(), 20)) : '', '', who, now]);
+    }
+    const s = txSheet_();
+    s.getRange(s.getLastRow() + 1, 1, out.length, TX_H_.length).setValues(out);
+    log_(ACTOR_, 'רישום מכרטיס מצולם', m.name + ' · ' + out.length + ' שורות' + (pl ? ' · התחייבויות ' + pl + ' ₪' : '') + (pd ? ' · תשלומים ' + pd + ' ₪' : ''));
+    return {id: m.id};
   }
   if (b.a === 'void') {
     const reason = clip_(String(b.reason || '').trim(), 80), all = txs_(), t = all.filter(x => x.id === String(b.id || ''))[0];
