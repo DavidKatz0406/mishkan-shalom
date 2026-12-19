@@ -703,6 +703,7 @@ document.addEventListener('click',e=>{
  if(b.id==='addMem')return memForm('');
  if(b.id==='scanGo')return $('scanF').click();
  if(b.id==='scSave')return scanSave(b);
+ if(b.id==='scPrior'){const p=SC.prior,f=SC.rows.find(r=>r.on||r.dup);SC.rows.unshift({on:true,k:'open',side:p>0?'debt':'credit',when:'יתרה קודמת (מהבדיקה)',iso:'',date:f?f.date:key(today()),est:true,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.round(Math.abs(p)*100)/100,unsure:false,run:null,dup:false,bad:false});scanDup();return renderFin()}
  if(b.id==='scX'){if(!confirm('לבטל את הצילום? שום דבר לא יירשם.'))return;SC=null;fsub='entry';return renderFin()}
  if(b.id==='scBal'){if(!confirm('לרשום רק את היתרה האחרונה מהכרטיס, כיתרת פתיחה?'))return;SC.rows=[{on:true,k:'open',side:SC.bal>0?'debt':'credit',when:'יתרה אחרונה בכרטיס',iso:'',date:key(today()),est:false,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.abs(SC.bal),unsure:false,run:null,dup:false,chk:false}];scanDup();return renderFin()}
  if(b.id==='scImg')return sheet(`<img src="${SC.url}" alt="הכרטיס שצולם" style="width:100%;border-radius:12px"><div class="r"><button type="button" data-close>סגירה</button></div>`);
@@ -1288,7 +1289,30 @@ function scanRows(s){
  return rows;
 }
 /** בדיקה מול עמודת היתרה שבכרטיס: מסמן את השורה שבה החישוב מתחיל לסטות */
-function scanChk(){let c=0,off=null;for(const r of SC.rows){c-=effS(r);r.chk=false;if(r.run==null)continue;if(off==null){off=r.run-c;continue}r.chk=Math.abs(c+off-r.run)>.5}}
+/** בדיקת החשבון שבכרטיס הנייר. חוב = מספר חיובי.
+ כל יתרה כתובה נבדקת מול היתרה הכתובה הקודמת + השורות שביניהן (החשבון של הגזבר באותו שלב),
+ וגם מול השרשרת הנכונה מתחילת הכרטיס – כך טעות כתיבה בודדת לא מסמנת גם את כל מה שאחריה.
+ יתרה ראשונה שלא מתאימה לשורות שמעליה = יתרה קודמת שלא נקראה (s.prior). */
+function scanChk(){
+ const s=SC;let c=0,acc=0,last=null,off=null,n=0;s.errs=[];s.prior=0;
+ for(const[i,r]of s.rows.entries()){r.exp=null;r.bad=false;if(!(r.on||r.dup))continue;
+  const d=-effS(r);c+=d;acc+=d;if(r.run==null)continue;n++;
+  if(off==null){off=Math.abs(r.run-c)>.5?r.run-c:0;s.prior=off;s.first=r.run;r.exp=c+off}
+  else{const w=last+acc,k=c+off;r.exp=k;r.bad=Math.abs(r.run-w)>.5&&Math.abs(r.run-k)>.5;if(r.bad)s.errs.push({i,from:last,acc,w,run:r.run})}
+  last=r.run;acc=0}
+ s.calc=c;s.nrun=n;s.fin=s.bal!=null?s.bal:last;
+}
+const sgn=v=>(v<0?'− ':'+ ')+nf.format(Math.round(Math.abs(v)*100)/100);
+function scChkHTML(){
+ const s=SC,L=[],ok='<div class="note pos">',no='<div class="note neg">';
+ if(!s.nrun&&s.fin==null)return`<div class="note">בכרטיס אין עמודת יתרה, אז אין חשבון לבדוק. לפי השורות: <b>${balTxt(-s.calc)}</b>.</div>`;
+ if(s.prior)L.push(`${no}⚠ היתרה הראשונה שכתובה בכרטיס (${num(s.first)}) לא מתאימה לשורות שמעליה. כנראה יש יתרה קודמת של ${balTxt(-s.prior)} שלא נקראה. <button class="sm" id="scPrior">הוספת שורת יתרה קודמת</button></div>`);
+ for(const e of s.errs)L.push(`${no}⚠ שורה ${e.i+1}: <bdi dir="ltr">${num(e.from)} ${sgn(e.acc)} = <b>${num(e.w)}</b></bdi>, ובכרטיס כתוב <b>${num(e.run)}</b>. בדוק את הסכום בשורה – או שבכרטיס יש טעות חישוב.</div>`);
+ if(s.nrun&&!s.errs.length)L.push(`${ok}✓ נבדקו ${s.nrun===1?'יתרה אחת':s.nrun+' יתרות'} בכרטיס – החשבון נכון${s.prior?' (אחרי היתרה הקודמת)':''}</div>`);
+ if(s.fin!=null){const t=s.calc+s.prior;L.push(Math.abs(t-s.fin)<.5?`${ok}✓ יתרה סופית: לפי החישוב ${balTxt(-t)}, בכרטיס ${balTxt(-s.fin)}</div>`:`${no}⚠ יתרה סופית: לפי החישוב <b>${balTxt(-t)}</b>, בכרטיס כתוב <b>${balTxt(-s.fin)}</b> (הפרש ${ils(t-s.fin)})</div>`)}
+ return`<div style="margin-bottom:8px"><b>בדיקת החשבון בכרטיס</b>${L.join('')}</div>`;
+}
+const scProblems=()=>SC.errs.length+(SC.prior?1:0)+(SC.fin!=null&&Math.abs(SC.calc+SC.prior-SC.fin)>=.5?1:0);
 function scanDup(){const vm=voidMap(F.tx);for(const r of SC.rows){const was=r.dup;r.dup=!!SC.m&&F.tx.some(t=>t.m===SC.m&&t.k===r.k&&!vm[t.id]&&t.date===r.date&&Math.abs((t.dr||t.cr)-r.amt)<.005);if(r.dup&&!was)r.on=false;if(!r.dup&&was)r.on=true}}
 function scanMatch(n){
  const N=v=>String(v||'').replace(/[״"׳'.\-]/g,' ').replace(/\s+/g,' ').trim(),w=N(n).split(' ').filter(Boolean);if(!w.length)return'';
@@ -1315,9 +1339,9 @@ async function scanFile(f){
  }
 }
 function scRowHTML(r,i){
- const tags=[r.dup?'<span class="tag w">כבר רשום בכרטיס הדיגיטלי</span>':'',r.est?'<span class="tag w">תאריך משוער – לבדוק</span>':'',r.unsure?'<span class="tag w">כתב לא ברור – לבדוק</span>':'',r.chk?`<span class="tag w">⚠ היתרה בכרטיס ${num(r.run)} לא מסתדרת</span>`:''].join('');
+ const tags=[r.dup?'<span class="tag w">כבר רשום בכרטיס הדיגיטלי</span>':'',r.est?'<span class="tag w">תאריך משוער – לבדוק</span>':'',r.unsure?'<span class="tag w">כתב לא ברור – לבדוק</span>':'',r.bad?`<span class="tag w">⚠ טעות בחשבון: צריך ${num(r.exp)}</span>`:r.run!=null&&r.exp!=null&&(r.on||r.dup)?'<span class="tag">✓ החשבון נכון</span>':''].join('');
  const kv=r.k==='open'?(r.side==='credit'?'openc':'open'):r.k;
- return`<div class="card scr${r.on?'':' sx'}${r.dup||r.est||r.unsure||r.chk?' wn':''}">
+ return`<div class="card scr${r.on?'':' sx'}${r.dup||r.est||r.unsure||r.bad?' wn':''}">
  <div class="scr1"><label class="chk"><input type="checkbox" data-sc="on" data-i="${i}" ${r.on?'checked':''}> ${i+1}</label>
  <select data-sc="k" data-i="${i}" aria-label="סוג">${[['pledge','התחייבות'],['pay','תשלום'],['open','יתרת פתיחה – חוב'],['openc','יתרת פתיחה – זכות']].map(([v,l])=>`<option value="${v}" ${kv===v?'selected':''}>${l}</option>`).join('')}</select>
  <input type="number" data-sc="amt" data-i="${i}" inputmode="decimal" min="1" step="any" value="${r.amt}" aria-label="סכום ₪"></div>
@@ -1327,14 +1351,13 @@ function scRowHTML(r,i){
  <div class="note">בכרטיס: ${esc(r.when||'בלי תאריך')}${r.run!=null?' · יתרה '+num(r.run):''} ${tags}</div></div>`;
 }
 function scSumHTML(){
- const s=SC,on=s.rows.filter(r=>r.on),sum=on.reduce((a,r)=>a+effS(r),0),all=s.rows.reduce((a,r)=>a+effS(r),0),cur=s.m?balOf(s.m):0;
- const cmp=s.bal==null?'':Math.abs(-all-s.bal)<.5?`<div class="note pos">✓ סכום השורות תואם ליתרה שכתובה בכרטיס (${balTxt(-s.bal)})</div>`:`<div class="note neg">⚠ לפי השורות: ${balTxt(all)}. בכרטיס כתוב: ${balTxt(-s.bal)}. בדוק את הסכומים.</div>`;
+ scanChk();const s=SC,on=s.rows.filter(r=>r.on),sum=on.reduce((a,r)=>a+effS(r),0),cur=s.m?balOf(s.m):0,cmp=scChkHTML();
  const rw=n=>n===1?'שורה אחת':n+' שורות',had=s.m?F.tx.filter(t=>t.m===s.m).length:0;
- return`${cmp}${had?'<div class="note neg">⚠ למתפלל כבר יש רישומים בכרטיס הדיגיטלי. ודא שאתה לא רושם אותם פעמיים.</div>':''}<div>יירשמו <b>${rw(on.length)}</b>${s.m?` · יתרה אחרי הרישום: <b class="${balCls(cur+sum)}">${balTxt(cur+sum)}</b>`:''}</div>
+ return`${cmp}${had?`<div class="note neg">⚠ למתפלל כבר יש רישומים בכרטיס הדיגיטלי (יתרה שם: ${balTxt(cur)}). ודא שאתה לא רושם אותם פעמיים.</div>`:''}<div>יירשמו <b>${rw(on.length)}</b>${s.m?` · יתרה אחרי הרישום: <b class="${balCls(cur+sum)}">${balTxt(cur+sum)}</b>`:''}</div>
  <div class="acts"><button class="pri" id="scSave" ${on.length&&s.m?'':'disabled'}>רישום ${rw(on.length)}</button>${s.bal?'<button id="scBal">רק היתרה האחרונה</button>':''}<button id="scX">ביטול</button></div>`;
 }
 function scanHTML(){
- const s=SC,ms=F.members.slice().sort(byName),cur=s.m?balOf(s.m):0;
+ scanChk();const s=SC,ms=F.members.slice().sort(byName),cur=s.m?balOf(s.m):0;
  return`<div class="card" style="margin-bottom:10px"><div class="scnh"><button type="button" id="scImg" aria-label="הגדלת התמונה"><img src="${s.url}" alt=""></button><div><b>נקרא מהכרטיס${s.name?': '+esc(s.name):''}</b><div class="note">${s.rows.length} שורות. בדוק כל שורה מול הכרטיס ותקן לפני הרישום. שורה מסומנת בצהוב – לבדוק במיוחד.</div></div></div>
  ${s.notes?`<p class="note">💬 ${esc(s.notes)}</p>`:''}
  <label>מתפלל<select id="scM"><option value="">בחירה…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${s.m===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="+">＋ מתפלל חדש${s.name?': '+esc(s.name):''}…</option></select></label>
@@ -1352,6 +1375,7 @@ function scanEdit(e){
 async function scanSave(b){
  const s=SC,on=s.rows.filter(r=>r.on),tk=key(today());if(!s.m)return toast('בחר מתפלל');
  const bad=on.findIndex(r=>!(r.amt>0)||!/^\d{4}-\d\d-\d\d$/.test(r.date)||r.date>tk);if(bad>=0)return toast('בשורה '+(s.rows.indexOf(on[bad])+1)+' חסר סכום או תאריך');
+ scanChk();const pr=scProblems();if(pr&&!confirm(`בדיקת החשבון מצאה ${pr===1?'בעיה אחת':pr+' בעיות'} (מסומן בצהוב).\nהרישום יהיה לפי הסכומים שבשורות, לא לפי היתרות שכתובות בכרטיס.\nלהמשיך?`))return;
  const rows=on.map(r=>({k:r.k,date:r.date,amt:r.amt,side:r.side,cat:r.cat,desc:r.k==='pledge'?(r.desc.trim()||occasion(r.date)):r.desc.trim(),meth:r.meth,rcpt:r.rcpt.trim()}));
  b.disabled=true;
  try{await fapi({a:'txb',m:s.m,rows});const m=s.m;SC=null;fsub='entry';renderFin();toast(`נרשמו ${rows.length===1?'שורה אחת':rows.length+' שורות'} ✓ ${memName(m)}: ${balTxt(balOf(m))}`);memSheet(m)}catch(x){b.disabled=false}
