@@ -703,7 +703,8 @@ document.addEventListener('click',e=>{
  if(b.id==='addMem')return memForm('');
  if(b.id==='scanGo')return $('scanF').click();
  if(b.id==='scSave')return scanSave(b);
- if(b.id==='scPrior'){const p=SC.prior,f=SC.rows.find(r=>r.on||r.dup);SC.rows.unshift({on:true,k:'open',side:p>0?'debt':'credit',when:'יתרה קודמת (מהבדיקה)',iso:'',date:f?f.date:key(today()),est:true,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.round(Math.abs(p)*100)/100,unsure:false,run:null,dup:false,bad:false});scanDup();return renderFin()}
+ if(b.id==='scPrior'){scAddPrior(SC.prior,scFirstDate(),'יתרה קודמת (מהבדיקה)',true);return renderFin()}
+ if(b.id==='scOpen')return scOpenSheet();
  if(b.id==='scX'){if(!confirm('לבטל את הצילום? שום דבר לא יירשם.'))return;SC=null;fsub='entry';return renderFin()}
  if(b.id==='scBal'){if(!confirm('לרשום רק את היתרה האחרונה מהכרטיס, כיתרת פתיחה?'))return;SC.rows=[{on:true,k:'open',side:SC.bal>0?'debt':'credit',when:'יתרה אחרונה בכרטיס',iso:'',date:key(today()),est:false,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.abs(SC.bal),unsure:false,run:null,dup:false,chk:false}];scanDup();return renderFin()}
  if(b.id==='scImg')return sheet(`<img src="${SC.url}" alt="הכרטיס שצולם" style="width:100%;border-radius:12px"><div class="r"><button type="button" data-close>סגירה</button></div>`);
@@ -1305,12 +1306,30 @@ function scanChk(){
 const sgn=v=>(v<0?'− ':'+ ')+nf.format(Math.round(Math.abs(v)*100)/100);
 function scChkHTML(){
  const s=SC,L=[],ok='<div class="note pos">',no='<div class="note neg">';
- if(!s.nrun&&s.fin==null)return`<div class="note">בכרטיס אין עמודת יתרה, אז אין חשבון לבדוק. לפי השורות: <b>${balTxt(-s.calc)}</b>.</div>`;
+ if(!s.nrun&&s.fin==null)return`<div class="note">בכרטיס אין עמודת יתרה, אז אין חשבון לבדוק. לפי השורות: <b>${balTxt(-s.calc)}</b>.${s.rows.some(r=>r.k==='open'&&(r.on||r.dup))?'':' אם זה כרטיס המשך – הוסף למעלה "יתרה מכרטיס קודם".'}</div>`;
  if(s.prior)L.push(`${no}⚠ היתרה הראשונה שכתובה בכרטיס (${num(s.first)}) לא מתאימה לשורות שמעליה. כנראה יש יתרה קודמת של ${balTxt(-s.prior)} שלא נקראה. <button class="sm" id="scPrior">הוספת שורת יתרה קודמת</button></div>`);
  for(const e of s.errs)L.push(`${no}⚠ שורה ${e.i+1}: <bdi dir="ltr">${num(e.from)} ${sgn(e.acc)} = <b>${num(e.w)}</b></bdi>, ובכרטיס כתוב <b>${num(e.run)}</b>. בדוק את הסכום בשורה – או שבכרטיס יש טעות חישוב.</div>`);
  if(s.nrun&&!s.errs.length)L.push(`${ok}✓ נבדקו ${s.nrun===1?'יתרה אחת':s.nrun+' יתרות'} בכרטיס – החשבון נכון${s.prior?' (אחרי היתרה הקודמת)':''}</div>`);
  if(s.fin!=null){const t=s.calc+s.prior;L.push(Math.abs(t-s.fin)<.5?`${ok}✓ יתרה סופית: לפי החישוב ${balTxt(-t)}, בכרטיס ${balTxt(-s.fin)}</div>`:`${no}⚠ יתרה סופית: לפי החישוב <b>${balTxt(-t)}</b>, בכרטיס כתוב <b>${balTxt(-s.fin)}</b> (הפרש ${ils(t-s.fin)})</div>`)}
  return`<div style="margin-bottom:8px"><b>בדיקת החשבון בכרטיס</b>${L.join('')}</div>`;
+}
+/* כרטיס המשך: היתרה מהכרטיס הקודם נכנסת כשורת "יתרת פתיחה" ראשונה. p חיובי = חוב */
+const scFirstDate=()=>{const f=SC.rows.find(r=>r.on||r.dup);return f&&f.date||key(today())};
+function scAddPrior(p,date,when,est){SC.rows.unshift({on:true,k:'open',side:p>0?'debt':'credit',when,iso:'',date,est,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.round(Math.abs(p)*100)/100,unsure:false,run:null,dup:false,bad:false});scanDup();scanChk()}
+function scOpenHTML(){
+ const i=SC.rows.findIndex(r=>r.k==='open'&&(r.on||r.dup));
+ return i>=0?`<div class="note pos">✓ יתרת פתיחה בשורה ${i+1}: ${balTxt(effS(SC.rows[i]))}</div>`:'<button type="button" id="scOpen" style="width:100%;margin-top:10px">＋ יתרה מכרטיס קודם</button><div class="note">אם הכרטיס הוא המשך של כרטיס אחר ולא מתחיל מ-0.</div>';
+}
+function scOpenSheet(){
+ const s=SC,had=s.m?F.tx.filter(t=>t.m===s.m).length:0;scanChk();
+ sheet(`<h3>יתרה מכרטיס קודם</h3><p class="note">היתרה האחרונה שכתובה בכרטיס הקודם. תיכנס כשורה ראשונה, לפני שורות הכרטיס.</p>
+ ${had?`<p class="note neg">⚠ למתפלל כבר יש רישומים בכרטיס הדיגיטלי (יתרה שם: ${balTxt(balOf(s.m))}). אם הכרטיס הקודם כבר רשום שם – אל תוסיף, כדי לא לספור פעמיים.</p>`:''}
+ <form class="form" id="scOF"><label>סכום ₪<input type="number" id="soA" inputmode="decimal" min="0.01" max="1000000" step="any" value="${s.prior?Math.round(Math.abs(s.prior)*100)/100:''}" required></label>
+ <label>סוג<select id="soS"><option value="debt">חוב – המתפלל חייב</option><option value="credit" ${s.prior<0?'selected':''}>זכות – שילם מראש</option></select></label>
+ <label>תאריך<input type="date" id="soD" max="${key(today())}" value="${esc(scFirstDate())}" required></label>
+ <div class="r"><button type="button" data-close>ביטול</button><button class="pri">הוספה</button></div></form>`);
+ $('scOF').onsubmit=e=>{e.preventDefault();const a=+$('soA').value,d=$('soD').value;if(SC!==s||!(a>0)||!d||d>key(today()))return;
+  scAddPrior($('soS').value==='credit'?-a:a,d,'יתרה מכרטיס קודם',false);closeSheet();renderFin();toast('נוספה שורת יתרת פתיחה ✓')};
 }
 const scProblems=()=>SC.errs.length+(SC.prior?1:0)+(SC.fin!=null&&Math.abs(SC.calc+SC.prior-SC.fin)>=.5?1:0);
 function scanDup(){const vm=voidMap(F.tx);for(const r of SC.rows){const was=r.dup;r.dup=!!SC.m&&F.tx.some(t=>t.m===SC.m&&t.k===r.k&&!vm[t.id]&&t.date===r.date&&Math.abs((t.dr||t.cr)-r.amt)<.005);if(r.dup&&!was)r.on=false;if(!r.dup&&was)r.on=true}}
@@ -1361,7 +1380,7 @@ function scanHTML(){
  return`<div class="card" style="margin-bottom:10px"><div class="scnh"><button type="button" id="scImg" aria-label="הגדלת התמונה"><img src="${s.url}" alt=""></button><div><b>נקרא מהכרטיס${s.name?': '+esc(s.name):''}</b><div class="note">${s.rows.length} שורות. בדוק כל שורה מול הכרטיס ותקן לפני הרישום. שורה מסומנת בצהוב – לבדוק במיוחד.</div></div></div>
  ${s.notes?`<p class="note">💬 ${esc(s.notes)}</p>`:''}
  <label>מתפלל<select id="scM"><option value="">בחירה…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${s.m===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="+">＋ מתפלל חדש${s.name?': '+esc(s.name):''}…</option></select></label>
- ${s.m?`<div class="note">יתרה נוכחית בכרטיס הדיגיטלי: <b class="${balCls(cur)}">${balTxt(cur)}</b></div>`:'<div class="note neg">בחר מתפלל לפני הרישום</div>'}</div>
+ ${s.m?`<div class="note">יתרה נוכחית בכרטיס הדיגיטלי: <b class="${balCls(cur)}">${balTxt(cur)}</b></div>`:'<div class="note neg">בחר מתפלל לפני הרישום</div>'}${scOpenHTML()}</div>
  ${s.rows.map(scRowHTML).join('')}
  <div class="card scsum" id="scSum">${scSumHTML()}</div>`;
 }
