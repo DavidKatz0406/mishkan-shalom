@@ -276,7 +276,19 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .rep h3{font-size:19px;margin:20px 0 8px}
 .sheet .card{max-height:90vh;overflow-y:auto}
+#prn{display:none}
 @media print{
+ body.pk #v-fin{display:none!important}body.pk>#prn{display:block!important}
+ #prn{direction:rtl;color:#000;font-size:19px;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #prn .ph{display:flex;align-items:center;gap:20px;border-bottom:3px solid #f5a524;padding-bottom:10px;margin-bottom:12px}#prn .ph img{width:120px;height:auto}
+ #prn h1{font-size:32px;margin:0;line-height:1.15}#prn .ph p{margin:4px 0 0;font-size:19px}
+ #prn h2{font-size:22px;margin:18px 0 4px}
+ #prn table{width:100%;border-collapse:collapse;table-layout:fixed}#prn tr{break-inside:avoid}
+ #prn th,#prn td{text-align:start;padding:7px 8px;border-bottom:1px solid #999;overflow-wrap:anywhere;vertical-align:middle}
+ #prn thead th{font-size:15px;font-weight:600;color:#444;border-bottom:2px solid #000;padding:3px 8px}
+ #prn .l{width:27%;font-weight:600;font-size:17px}#prn td{height:28px}#prn td b{font-size:22px}
+ #prn .pn{margin:14px 0 0;padding:8px 12px;border:1px solid #999;border-radius:8px;white-space:pre-wrap}
+ #prn.many{font-size:16px}#prn.many th,#prn.many td{padding:3px 8px}#prn.many td{height:22px}#prn.many td b{font-size:17px}#prn.many .l{font-size:15px}
  :root{color-scheme:light}body{padding:0;background:#fff;color:#000;font-size:12px}
  body>*:not(#v-fin){display:none!important}#v-fin{display:block!important;animation:none}
  #v-fin .noprint{display:none!important}.tile,.card{border:1px solid #ccc}.led th,.led td{border-color:#ccc}
@@ -340,6 +352,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 </nav>
 <div class="sheet" id="sheet"><div class="card" id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
+<div id="prn"></div>
 
 <script>
 {
@@ -645,7 +658,7 @@ function tab(t){
  const nt=t==='desk'||t==='fin'||t==='kid'?'news':t==='card'||t==='study'?'home':t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===nt?'page':'false'));
- cur=t;if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad();attxLoad();evxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
+ cur=t;document.body.classList.remove('pk');if(t==='news'){seenAtOpen=seen();markSeen();renderNews()}updDot();if(t==='zmanim')drawArc();if(t==='desk'){draft=null;SHE=null;ALX=null;renderDesk();kibxLoad();yzxLoad();attxLoad();evxLoad()}if(t==='study')renderStudy();if(t==='com')renderCom();if(t==='kid'){renderKidAdm();kidLoad()}
  if(t==='fin'){renderFin();finLoad()}if(t==='card'){renderCard();loadCard()}window.scrollTo(0,0);
  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
 }
@@ -685,6 +698,8 @@ document.addEventListener('click',e=>{
  if(d.stk){ST.k=d.stk;return renderStudy()}
  if(d.kwa)return kibWa(d.kwa[0],+d.kwa.slice(1));
  if(d.tabgo)return tab(d.tabgo);
+ if(b.id==='prKib')return kibPrintSheet();
+ if(b.id==='prnGo'){document.body.classList.add('pk');return window.print()}
  if(b.id==='waKib')return window.open('https://wa.me/?text='+encodeURIComponent(kibText()),'_blank','noopener');
  if(d.kadd){kibE[d.kadd].push({l:'',p:''});renderKibEd();const x=document.querySelectorAll(`[data-ks="${d.kadd}"][data-kf="l"]`);return x.length&&x[x.length-1].focus()}
  if(d.krm){kibE[d.krm[0]].splice(+d.krm.slice(1),1);return renderKibEd()}
@@ -709,7 +724,7 @@ document.addEventListener('click',e=>{
  if(b.id==='scBal'){if(!confirm('לרשום רק את היתרה האחרונה מהכרטיס, כיתרת פתיחה?'))return;SC.rows=[{on:true,k:'open',side:SC.bal>0?'debt':'credit',when:'יתרה אחרונה בכרטיס',iso:'',date:key(today()),est:false,cat:'נדר',meth:'מזומן',rcpt:'',desc:'',amt:Math.abs(SC.bal),unsure:false,run:null,dup:false,chk:false}];scanDup();return renderFin()}
  if(b.id==='scImg')return sheet(`<img src="${SC.url}" alt="הכרטיס שצולם" style="width:100%;border-radius:12px"><div class="r"><button type="button" data-close>סגירה</button></div>`);
  if(b.id==='finOut')return finLogout();
- if(b.id==='repPrint')return window.print();
+ if(b.id==='repPrint'){document.body.classList.remove('pk');return window.print()}
  if(b.id==='repCsv')return repCsv();
  if(b.id==='myCard')return tab('card');
  if(b.id==='linkCard')return linkSheet();if(b.id==='linkCardD')return linkSheet(true);
@@ -883,7 +898,7 @@ function renderKibEd(){
   ${fairHtml()}
   <textarea id="kibN" rows="2" maxlength="300" placeholder="הערה (לא חובה): בר מצווה, חתן, אורח…">${esc(kibE.n)}</textarea>
   <label class="chk"><input type="checkbox" id="kibPush" checked> שליחת התראה לטלפונים (המשובצים מקבלים התראה אישית)</label>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="saveKib">${has?'עדכון':'פרסום'}</button><button id="waKib">שיתוף בוואטסאפ</button></div><div class="msg" id="kibMsg"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="saveKib">${has?'עדכון':'פרסום'}</button><button id="waKib">שיתוף בוואטסאפ</button><button id="prKib">הדפסה</button></div><div class="msg" id="kibMsg"></div>
   <p class="note">מוצג במסך הבית של כולם עד צאת השבת. משובץ שנבחר מהרשימה מקבל התראה אישית ויכול לאשר או להודיע שלא יהיה. ביום חמישי בערב יוצאת תזכורת למי שלא אישר.</p>`;
  $('kibDs').onchange=e=>{kibD=e.target.value;kibDirty=false;kibLoad();renderKibEd()};
  el.oninput=e=>{const t=e.target,s=t.dataset.ks;if(t.id==='fairQ'){fairQ=t.value.trim();$('fairL').innerHTML=fairList();return}kibDirty=true;if(s){const r=kibE[s][+t.dataset.ki];r[t.dataset.kf]=t.value;if(t.dataset.kf==='p'){const mm=(KX.mems||[]).find(x=>x.name===t.value.trim());r.m=mm?mm.id:'';const fh=$('kfh-'+s+t.dataset.ki);if(fh)fh.innerHTML=fairHint(s,+t.dataset.ki)}}else if(t.id==='kibN')kibE.n=t.value};
@@ -933,6 +948,29 @@ function kibWa(s,i){
 function kibText(){
  const s=kibSats().find(x=>key(x)===kibD)||dutySat(),a=kibNamed(kibE.a),h=kibNamed(kibE.h),L=xs=>xs.map(r=>`${r.l}: ${r.p.trim()}`).join('\n');
  return`*שבת ${parasha(s)||''} · ${heb(s)}*\n`+(a.length?`\n*עולים לתורה*\n${L(a)}\n`:'')+(h.length?`\n*חזנים*\n${L(h)}\n`:'')+(kibE.n.trim()?`\n${kibE.n.trim()}\n`:'')+`\nאישור, הקלטות ותרגום ללימוד – באפליקציה:\n${location.origin+location.pathname}`;
+}
+/* הדפסת רשימת העולים: דף A4 אחד, מה שכתוב עכשיו בעורך. התרגום בעמודה ליד העלייה שלו */
+function kibPrnBuild(hz){
+ const s=kibSats().find(x=>key(x)===kibD)||dutySat(),G=[],h=hz?kibNamed(kibE.h):[],n=kibE.n.trim();
+ for(const r of kibE.a){const l=String(r.l).trim(),p=r.p.trim(),g=G[G.length-1];if(!l&&!p)continue;if(isTrg(l)&&g&&!g.x){g.x=1;g.t=p}else G.push({l,p,t:'',x:isTrg(l)?1:0})}
+ const T=G.some(g=>g.t),P=$('prn'),im=document.querySelector('.logo img'),par=parasha(s);
+ P.className=G.length+h.length>14?'many':'';
+ P.innerHTML=`<div class="ph"><img src="${im?im.src:''}" alt=""><div><h1>עולים לתורה</h1><p>שבת ${par?`<b>${esc(par)}</b> · `:''}${esc(heb(s))} · ${s[2]}.${s[1]}.${s[0]}</p></div></div>
+ <table><thead><tr><th class="l">עלייה</th><th>עולה</th>${T?'<th>תרגום</th>':''}</tr></thead><tbody>${G.map(g=>`<tr><th class="l">${esc(g.l)}</th><td><b>${esc(g.p)}</b></td>${T?`<td>${esc(g.t)}</td>`:''}</tr>`).join('')}</tbody></table>
+ ${h.length?`<h2>חזנים</h2><table><tbody>${h.map(r=>`<tr><th class="l">${esc(r.l)}</th><td><b>${esc(r.p.trim())}</b></td></tr>`).join('')}</tbody></table>`:''}${n?`<p class="pn">${esc(n)}</p>`:''}`;
+ return G.filter(g=>!g.p).map(g=>g.l);
+}
+function kibPrintSheet(){
+ if(!kibNamed(kibE.a).length)return toast('אין עדיין שמות של עולים להדפסה');
+ const emp=kibPrnBuild(true),pub=kibOf(kibD),no=[...new Set(['a','h'].flatMap(s=>kibE[s].filter((r,i)=>{const q=pub&&pub[s]&&pub[s][i];return r.p.trim()&&q&&q.p===r.p.trim()&&q.st==='no'}).map(r=>r.p.trim())))];
+ sheet(`<h3>הדפסת רשימת העולים</h3>
+  ${no.length?`<p style="margin:0 0 8px"><b style="color:var(--bad,#b3261e)">הודיעו שלא יהיו: ${esc(no.join(', '))}</b></p>`:''}
+  ${emp.length?`<p class="note" style="margin:0 0 8px">בלי שם, יודפס מקום ריק: ${esc(emp.join(', '))}</p>`:''}
+  ${kibDirty?'<p class="note" style="margin:0 0 8px">יש שינויים שעוד לא פורסמו באפליקציה. הם ייכנסו לדף.</p>':''}
+  ${kibNamed(kibE.h).length?'<label class="chk"><input type="checkbox" id="prnH" checked> להדפיס גם את החזנים</label>':''}
+  <p class="note">דף A4. בחלון שנפתח אפשר גם לשמור כ-PDF.</p>
+  <div class="r"><button type="button" data-close>סגירה</button><button type="button" class="pri" id="prnGo">הדפסה</button></div>`);
+ const c=$('prnH');if(c)c.onchange=()=>kibPrnBuild(c.checked);
 }
 async function saveKib(b){
  const s=kibSats().find(x=>key(x)===kibD)||dutySat();b.disabled=true;$('kibMsg').textContent='שומר…';
