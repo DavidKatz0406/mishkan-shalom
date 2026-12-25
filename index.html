@@ -565,7 +565,7 @@ const DEMO_DUTY=/*DEMO_DUTY*/null;
 function demoDuty(){if(DEMO_DUTY)return JSON.parse(JSON.stringify(DEMO_DUTY));const t=today(),m=key(t).slice(0,7),n=key(addD(t,31)).slice(0,7),P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור'];
  return{rows:[m,n].flatMap((x,j)=>ROLES.map((r,i)=>({m:x,r:r.id,p:P[(i+j)%5],b:P[(i+j+1)%5]}))),tasks:[{r:'prep',w:'לפני כניסת שבת',t:'שעון שבת: לכוון מזגנים ותאורה לפי שעות השבת'},{r:'prep',w:'לפני כניסת שבת',t:'לחלק עלוני פרשת השבוע'},{r:'kitchen',w:'בזמן ההפטרה',t:'לפנות ולסדר את פינת הקפה'},{r:'s3',w:'אחרי מוסף',t:'להכניס את הארוחה לתנור'},{r:'mev',w:'הכנה',t:'לפרוס מפות על השולחנות'}]}}
 function demoKib(){const P=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי','חיים קורח'];
- return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i],m:i?'':'m0',c:'demo'+i,st:i===1?'ok':''})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8],c:'demoh'+i})),n:''}}}
+ return{[key(dutySat())]:{a:KIB_A.map((l,i)=>({l,p:P[i%8],m:i?'':'m0',c:'demo'+i,st:i===1?'ok':''})),h:KIB_H.map((l,i)=>({l,p:P[(i+3)%8],c:'demoh'+i})),n:''}}}
 const demoAttx=d=>{const M=demoMems(),reg={};const now=(d.att||[]).map(r=>{const m=M.find(x=>x.name===r.n);return{k:r.k,d:r.d,c:r.c,pk:m?m.id:'dev:'+r.d,n:r.n,ph:m?m.phone:''}});
  for(const p of (d.cfg&&d.cfg.prayers)||[])reg[p.id]=[...M.map((m,i)=>({pk:m.id,n:m.name,ph:m.phone,cnt:8-i,last:key(addD(today(),-(i*2+1)))})),{pk:'dev:x',n:'',ph:'',cnt:2,last:key(addD(today(),-12))}];return{now,reg}},
 demoHist=d=>{const M=demoMems(),out=[],t=dutySat();if(M.length)for(let w=1;w<=20;w++){const sd=key(addD(t,-7*w));KIB_A.forEach((l,i)=>{if((w*3+i)%4===0)return;const m=M[(w*5+i*7)%M.length];out.push([sd,'a',l,m.name,m.id,''])});const h=M[(w*11)%M.length];out.push([sd,'h','שחרית',h.name,h.id,''])}
@@ -843,7 +843,8 @@ async function saveDuty(b){
  try{apply(await api({a:'duty',m:dutyM,as,pin}));renderDutyEd();$('dutyMsg').textContent='נשמר ✓'}catch(e){$('dutyMsg').textContent='השמירה נכשלה';b.disabled=false}
 }
 /* ===== עולים לתורה וחזנים: הגבאי מפרסם ביום ראשון, המשובץ מאשר, הקלטה ותרגום ללימוד ===== */
-const KIB_A=['כהן','לוי','שלישי','רביעי','חמישי','שישי','שביעי','מפטיר'],KIB_H=['ערבית ליל שבת','שחרית','מוסף','מנחה','ערבית מוצאי שבת'];
+/* מנהג תימן: אחרי כל עלייה שורת תרגום */
+const KIB_A=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שביעי'].flatMap(l=>[l,'תרגום']).concat('מפטיר','תרגום הפטרה'),KIB_H=['ערבית ליל שבת','שחרית','מוסף','מנחה','ערבית מוצאי שבת'];
 const kibOf=d=>(S.kib||{})[d],kibNamed=xs=>(xs||[]).filter(r=>r.p&&String(r.p).trim());
 let KX={mems:[],kibFull:{}};
 /* עלייה ← מפתח הקלטה: 1–7 לפי הסדר, h = מפטיר (הפטרה) */
@@ -851,7 +852,7 @@ const ALK={'כהן':'1','ראשון':'1','לוי':'2','שני':'2','שלישי':
 const kibCodes=()=>LS.get('mk_kibc',[]),myMid=()=>LS.get('mk_mid','');
 /* מפתח ההקלטה לשורה; "תרגום" שייך לעלייה שלפניו */
 function alKey(xs,i){for(let j=i;j>=0;j--){const l=String((xs[j]||{}).l||'').trim();if(ALK[l])return ALK[l];if(l!=='תרגום')return''}return''}
-const kibRole=(s,l)=>s==='h'?'חזן':String(l).trim()==='תרגום'?'קריאת התרגום':'עלייה לתורה';
+const kibRole=(s,l)=>s==='h'?'חזן':isTrg(l)?'קריאת התרגום':'עלייה לתורה';
 /** השיבוצים שלי לשבת: לפי מזהה המתפלל (מהכרטיס האישי) או קוד שיבוץ שהגיע בקישור */
 function myKib(d){const w=kibOf(d),out=[],cc=kibCodes(),mid=myMid();if(!w)return out;
  for(const s of['a','h'])(w[s]||[]).forEach((r,i)=>{if(r.p&&((mid&&r.m===mid)||cc.some(x=>x.d===d&&x.s===s&&x.i===i&&x.p===r.p)))out.push({s,i,r})});return out}
@@ -953,12 +954,13 @@ function kibText(){
 function kibPrnBuild(hz){
  const s=kibSats().find(x=>key(x)===kibD)||dutySat(),G=[],h=hz?kibNamed(kibE.h):[],n=kibE.n.trim();
  for(const r of kibE.a){const l=String(r.l).trim(),p=r.p.trim(),g=G[G.length-1];if(!l&&!p)continue;if(isTrg(l)&&g&&!g.x){g.x=1;g.t=p}else G.push({l,p,t:'',x:isTrg(l)?1:0})}
- const T=G.some(g=>g.t),P=$('prn'),im=document.querySelector('.logo img'),par=parasha(s);
+ const T=G.some(g=>g.x&&!isTrg(g.l)),P=$('prn'),im=document.querySelector('.logo img'),par=parasha(s);
  P.className=G.length+h.length>14?'many':'';
  P.innerHTML=`<div class="ph"><img src="${im?im.src:''}" alt=""><div><h1>עולים לתורה</h1><p>שבת ${par?`<b>${esc(par)}</b> · `:''}${esc(heb(s))} · ${s[2]}.${s[1]}.${s[0]}</p></div></div>
  <table><thead><tr><th class="l">עלייה</th><th>עולה</th>${T?'<th>תרגום</th>':''}</tr></thead><tbody>${G.map(g=>`<tr><th class="l">${esc(g.l)}</th><td><b>${esc(g.p)}</b></td>${T?`<td>${esc(g.t)}</td>`:''}</tr>`).join('')}</tbody></table>
  ${h.length?`<h2>חזנים</h2><table><tbody>${h.map(r=>`<tr><th class="l">${esc(r.l)}</th><td><b>${esc(r.p.trim())}</b></td></tr>`).join('')}</tbody></table>`:''}${n?`<p class="pn">${esc(n)}</p>`:''}`;
- return G.filter(g=>!g.p).map(g=>g.l);
+ const tg=G.filter(g=>g.x&&!isTrg(g.l)),te=tg.filter(g=>!g.t);
+ return G.filter(g=>!g.p).map(g=>g.l).concat(te.length&&te.length===tg.length?['כל קוראי התרגום']:te.map(g=>'תרגום '+g.l));
 }
 function kibPrintSheet(){
  if(!kibNamed(kibE.a).length)return toast('אין עדיין שמות של עולים להדפסה');
