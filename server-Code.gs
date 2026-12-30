@@ -241,6 +241,19 @@ function doPost(e) {
       return out_(Object.assign(snapshot_(), {kidFull: kidRows_().map(kidOut_)}));
     }
 
+    // אנשים: הוספה, תיקון, הסרה והחזרה – במקום אחד, לכל המסכים (גבאי, גזבר ומנהל העל)
+    if (b.a === 'pm') {
+      if (role !== 'gabbai' && role !== 'treasurer' && role !== 'admin') return out_({ok: false, err: 'pin'});
+      ACTOR_ = role;
+      const r = pmAct_(b) || {};
+      if (r.err) return out_({ok: false, err: r.err});
+      const x = {id: r.id || '', use: r.use || null};
+      // הגבאי לא מקבל כספים וקישורים אישיים. מנהל העל – לפי המסך שממנו פעל (f = תרומות)
+      if (role === 'treasurer' || (role === 'admin' && b.f)) return out_(Object.assign(fin_(role), x));
+      if (b.op === 'use') return out_(Object.assign({ok: true}, x));
+      return out_(Object.assign(snapshot_(), kibx_(), x, {list: pmList_(), yzFull: yzFull_()}));
+    }
+
     if (FIN_ACTS_.indexOf(b.a) >= 0) {
       if (role !== 'treasurer' && role !== 'chair' && role !== 'admin') return out_({ok: false, err: 'pin'});
       if (b.a !== 'fin' && role === 'chair') return out_({ok: false, err: 'role'});
@@ -296,7 +309,7 @@ function doPost(e) {
           if (r.err) return out_({ok: false, err: r.err});
         }
       }
-      return out_(Object.assign(snapshot_(), {yzFull: yzAll_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone}))}));
+      return out_(Object.assign(snapshot_(), {yzFull: yzFull_(), mems: members_().map(m => ({id: m.id, name: m.name, phone: m.phone}))}));
     }
     // שיעורים: רשימה אחת שהגבאי שומר כולה
     if (b.a === 'shi') {
@@ -309,8 +322,7 @@ function doPost(e) {
     // אלפון: הגבאי מסיר שם מהאלפון (המתפלל נשאר ברשימת התרומות)
     if (b.a === 'alfx' || b.a === 'alfh') {
       if (b.a === 'alfh') { const h = ahide_(), id = String(b.id || ''); if (b.h) h[id] = 1; else delete h[id]; P.setProperty('AHIDE', JSON.stringify(h)); }
-      const h = ahide_();
-      return out_({ok: true, list: members_().map(m => ({id: m.id, name: m.name, phone: m.phone, h: !!h[m.id]})).sort((x, y) => x.name.localeCompare(y.name, 'he'))});
+      return out_({ok: true, list: pmList_()});
     }
     if (b.a === 'kib') {
       const d = String(b.d || '');
@@ -480,8 +492,10 @@ function kibHist_() {
   const sh = khSheet_();
   if (sh.getLastRow() <= 1) { const k = kib_(); Object.keys(k).sort().forEach(d => kibLog_(d, k[d])); }
   const lim = Utilities.formatDate(new Date(Date.now() - 730 * 864e5), TZ, 'yyyy-MM-dd');
+  const off = off_(), offN = {};
+  membersAll_().forEach(m => { if (m.off) offN[m.name.trim()] = 1; });
   return sh.getDataRange().getValues().slice(1).map(r => [khDate_(r[0]), String(r[1]), String(r[2]), String(r[3]), String(r[4]), String(r[5])])
-    .filter(r => /^\d{4}-\d\d-\d\d$/.test(r[0]) && r[0] >= lim && r[3]).slice(-2500);
+    .filter(r => /^\d{4}-\d\d-\d\d$/.test(r[0]) && r[0] >= lim && r[3] && !off[r[4]] && !(!r[4] && offN[r[3].trim()])).slice(-2500);
 }
 // מכשירים: מתפלל ← מכשירים (נרשם כשנפתח כרטיס/שיבוץ), וגבאים (נרשם בכניסה) – להתראות אישיות
 function mdev_() { try { return JSON.parse(P.getProperty('MDEV') || '{}') || {}; } catch (e) { return {}; } }
@@ -516,7 +530,9 @@ function yzAll_() {
     .map(r => ({id: String(r[0]), n: String(r[1]), d: +r[2] || 0, mo: String(r[3]), rel: String(r[4]), m: String(r[5]), fam: String(r[6]), note: String(r[7]), src: String(r[8])}));
 }
 function yzOut_(y) { return {id: y.id, n: y.n, d: y.d, mo: y.mo, rel: y.rel, fam: y.fam}; }
-function yzPub_() { return yzAll_().map(yzOut_); }
+/** לכולם: בלי אזכרות של מי שהוסר מהאפליקציה (חוזרות אם מחזירים אותו) */
+function yzPub_() { const off = off_(); return yzAll_().filter(y => !off[y.m]).map(yzOut_); }
+function yzFull_() { const off = off_(); return yzAll_().map(y => off[y.m] ? Object.assign(y, {off: 1}) : y); }
 function yzPut_(b, id, src) {
   const n = clip_(String(b.n || '').trim(), 60), d = Math.floor(+b.d), mo = String(b.mo || '');
   if (!n || !(d >= 1 && d <= 30) || HM_.indexOf(mo) < 0) return {err: 'bad'};
@@ -533,8 +549,8 @@ function memByTok_(tok) { return /^[a-f0-9]{32}$/.test(tok) ? members_().filter(
 const KID_H_ = ['id', 'שבת', 'סוג', 'שם', 'טלפון', 'לרגל / לע״נ', 'אופן', 'בעילום שם', 'מכשיר', 'מתפלל id', 'מצב', 'נוצר'];
 function kidSheet_() { return sheet_('קידושים', KID_H_); }
 function kidRows_() {
-  const lim = ymd_(Date.now() - 2 * 864e5);
-  return kidSheet_().getDataRange().getValues().slice(1).filter(r => r[0] && dstr_(r[1]) >= lim)
+  const lim = ymd_(Date.now() - 2 * 864e5), off = off_();
+  return kidSheet_().getDataRange().getValues().slice(1).filter(r => r[0] && dstr_(r[1]) >= lim && !off[String(r[9])])
     .map(r => ({id: String(r[0]), d: dstr_(r[1]), s: String(r[2]), p: String(r[3]), ph: String(r[4]), o: String(r[5]), t: String(r[6]), anon: !!r[7], dev: String(r[8]), m: String(r[9]), st: String(r[10])}));
 }
 function kidOut_(r) { return {id: r.id, d: r.d, s: r.s, p: r.p, ph: r.ph, o: r.o, t: r.t, anon: r.anon, st: r.st}; }
@@ -599,6 +615,120 @@ function rows_(name) {
 }
 function ahide_() { try { return JSON.parse(P.getProperty('AHIDE') || '{}') || {}; } catch (e) { return {}; } }
 
+/* ===================== אנשים: הוספה והסרה לכל האפליקציה ===================== */
+// מקור אחד: הגיליון "מתפללים". הסרה לא מוחקת את השורה – מזהה האדם נרשם במאפיין OFF עם תאריך,
+// ומאותו רגע הוא לא באלפון, לא ברשימות הבחירה, לא בטבלת הצדק, והקישור האישי שלו לא נפתח.
+// התנועות הכספיות נשארות אצל הגזבר (לא מוחקים תנועות). "החזרה" מחזירה הכל, חוץ משיבוצים ותורנויות שכבר פונו.
+function off_() { try { return JSON.parse(P.getProperty('OFF') || '{}') || {}; } catch (e) { return {}; } }
+function pmList_() {
+  const h = ahide_();
+  return membersAll_().map(m => ({id: m.id, name: m.name, phone: m.phone, h: !!h[m.id], off: m.off})).sort((x, y) => x.name.localeCompare(y.name, 'he'));
+}
+function pmAct_(b) {
+  const id = String(b.id || '');
+  if (b.op === 'save') {
+    const r = memSave_(b);
+    if (!r.err && b.h !== undefined) { const h = ahide_(); if (b.h) h[r.id] = 1; else delete h[r.id]; P.setProperty('AHIDE', JSON.stringify(h)); }
+    if (!r.err && b.dev) devAdd_(r.id, clip_(b.dev, 30));
+    return r;
+  }
+  const m = membersAll_().filter(x => x.id === id)[0];
+  if (!m) return {err: 'bad'};
+  if (b.op === 'use') return {id: id, use: pmUse_(id, m.name, false)};
+  if (b.op === 'off') {
+    if (m.off) return {id: id};
+    const use = pmOff_(id, m.name), n = use.filter(u => !u.man).length;
+    log_(ACTOR_, 'הסרה מהאפליקציה', m.name + (n ? ' · פונו ' + n + ' שיבוצים' : ''));
+    return {id: id, use: use};
+  }
+  if (b.op === 'on') {
+    const o = off_(); delete o[id]; P.setProperty('OFF', JSON.stringify(o));
+    log_(ACTOR_, 'החזרה לאפליקציה', m.name);
+    return {id: id};
+  }
+  return {err: 'bad'};
+}
+function pmOff_(id, name) {
+  const use = pmUse_(id, name, true), o = off_(), md = mdev_();
+  o[id] = today_(); P.setProperty('OFF', JSON.stringify(o));
+  if (md[id]) { delete md[id]; P.setProperty('MDEV', JSON.stringify(md)); }
+  return use;
+}
+/** איפה האדם מופיע מהיום והלאה. go=true: גם מפנה אותו משם. man=1: שם דומה או גיליון ידני – רק מדווחים */
+function pmUse_(id, name, go) {
+  const out = [], t = today_(), nm = name.trim(), ws = nm.split(/\s+/);
+  const like = v => { const w = String(v).trim().split(/[\s,/+&]+/); return ws.every(x => w.indexOf(x) >= 0); };
+  const all = kib_(), chg = [];
+  Object.keys(all).filter(d => d >= t).sort().forEach(d => ['a', 'h'].forEach(sec => (all[d][sec] || []).forEach(r => {
+    if (!r.p || !(r.m === id || (!r.m && r.p.trim() === nm))) return;
+    out.push({t: 'kib', d: d, l: r.l});
+    if (go) { r.p = ''; delete r.m; delete r.c; delete r.st; delete r.sa; if (chg.indexOf(d) < 0) chg.push(d); }
+  })));
+  if (chg.length) {
+    P.setProperty('KIB', JSON.stringify(all));
+    chg.forEach(d => { try { kibLog_(d, all[d]); } catch (err) { console.error(err); } });
+  }
+  const ds = dutySheet_(), dv = ds.getDataRange().getValues();
+  let dc = false;
+  for (let i = 1; i < dv.length; i++) {
+    const mo = dstr_(dv[i][0]).slice(0, 7);
+    if (!mo || mo < t.slice(0, 7)) continue;
+    [2, 3].forEach(c => {
+      const v = String(dv[i][c] || '').trim();
+      if (!v) return;
+      const o = {t: 'duty', mo: mo, r: String(dv[i][1]).trim(), b: c === 3 ? 1 : 0};
+      if (v === nm) { out.push(o); if (go) { ds.getRange(i + 1, c + 1).setValue(''); dc = true; } }
+      else if (like(v)) out.push(Object.assign(o, {man: 1, v: v}));
+    });
+  }
+  if (dc) CacheService.getScriptCache().remove('duty');
+  const ks = kidSheet_(), kv = ks.getDataRange().getValues();
+  for (let i = 1; i < kv.length; i++) {
+    const d = dstr_(kv[i][1]), mid = String(kv[i][9]);
+    if (!kv[i][0] || d < t || !(mid === id || (!mid && String(kv[i][3]).trim() === nm))) continue;
+    out.push({t: 'kid', d: d, s: String(kv[i][2])});
+    if (go && !mid) ks.getRange(i + 1, 10).setValue(id);
+  }
+  yzAll_().forEach(y => { if (y.m === id) out.push({t: 'yz', n: y.n}); });
+  roles_().forEach(r => { if ([r.o, r.p, r.b].some(like)) out.push({t: 'role', r: r.r, man: 1}); });
+  return out;
+}
+/** הוספה או תיקון של אדם. שינוי שם מתעדכן גם בשיבוצים, בתורנויות ובאזכרות הבאים */
+function memSave_(b) {
+  const name = clip_(String(b.name || '').trim(), 40), phone = clip_(String(b.phone || '').replace(/[^\d+]/g, ''), 15);
+  if (!name) return {err: 'bad'};
+  const s = memSheet_(), all = membersAll_();
+  const dup = all.filter(m => m.name.trim() === name && m.id !== String(b.id || ''))[0];
+  if (dup) return {err: dup.off ? 'dupoff' : 'dup'};
+  if (b.id) {
+    const f = rowOf_(s, b.id);
+    if (!f) return {err: 'bad'};
+    const old = String(f.r[1]);
+    s.getRange(f.i, 2, 1, 2).setValues([[txt_(name), txt_(phone)]]);
+    if (b.note !== undefined) s.getRange(f.i, 5).setValue(txt_(clip_(b.note, 100)));
+    if (old !== name) { try { memRename_(String(b.id), old.trim(), name); } catch (err) { console.error(err); } }
+    log_(ACTOR_, 'עדכון מתפלל', old + (old !== name ? ' → ' + name : '') + (phone ? ' · ' + phone : ''));
+    return {id: String(b.id)};
+  }
+  if (all.length >= 1000) return {err: 'max'};
+  const id = 'm' + uid_();
+  s.appendRow([id, txt_(name), txt_(phone), txt_(newTok_()), txt_(clip_(b.note, 100)), new Date()]);
+  log_(ACTOR_, 'מתפלל חדש', name);
+  return {id: id};
+}
+function memRename_(id, old, name) {
+  const t = today_(), all = kib_(), chg = [];
+  Object.keys(all).filter(d => d >= t).forEach(d => ['a', 'h'].forEach(sec => (all[d][sec] || []).forEach(r => {
+    if (r.p && r.m === id) { r.p = name; if (chg.indexOf(d) < 0) chg.push(d); }
+  })));
+  if (chg.length) { P.setProperty('KIB', JSON.stringify(all)); chg.forEach(d => kibLog_(d, all[d])); }
+  const ds = dutySheet_(), dv = ds.getDataRange().getValues();
+  for (let i = 1; i < dv.length; i++) if (dstr_(dv[i][0]).slice(0, 7) >= t.slice(0, 7)) [2, 3].forEach(c => { if (String(dv[i][c]).trim() === old) ds.getRange(i + 1, c + 1).setValue(txt_(name)); });
+  CacheService.getScriptCache().remove('duty');
+  const ys = yzSheet_(), yv = ys.getDataRange().getValues();
+  for (let i = 1; i < yv.length; i++) if (String(yv[i][5]) === id && String(yv[i][6]).trim() === old) ys.getRange(i + 1, 7).setValue(txt_(name));
+}
+
 /* ===================== תרומות (גזבר / יו״ר / כרטיס אישי) ===================== */
 // קודים ב-Script Properties (דוד מזין בעצמו, לפחות 6 ספרות, שונים זה מזה ומקוד הגבאי):
 //   APIN – מנהל על: כל הרשאות הגבאי, הגזבר והיו״ר.
@@ -639,10 +769,14 @@ function locked_() { return +(CacheService.getScriptCache().get('fails') || 0) >
 function fail_() { const c = CacheService.getScriptCache(); c.put('fails', String(+(c.get('fails') || 0) + 1), 900); }
 function log_(role, act, det) { logSheet_().appendRow([new Date(), ROLE_HE_[role] || role, act, clip_(det, 300)]); }
 
-function members_() {
+/** כל מי שברשימה, גם מי שהוסר (off) – לכספים בלבד */
+function membersAll_() {
+  const off = off_();
   return memSheet_().getDataRange().getValues().slice(1).filter(r => r[0])
-    .map(r => ({id: String(r[0]), name: String(r[1]), phone: String(r[2]), tok: String(r[3]), note: String(r[4])}));
+    .map(r => ({id: String(r[0]), name: String(r[1]), phone: String(r[2]), tok: String(r[3]), note: String(r[4]), off: !!off[String(r[0])]}));
 }
+/** הפעילים: אלפון, שיבוצים, קישורים אישיים, אזכרות וקידושים */
+function members_() { return membersAll_().filter(m => !m.off); }
 function txs_() {
   return txSheet_().getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
     id: String(r[0]), date: dstr_(r[1]), m: String(r[2]), k: KIND_REV_[String(r[4])] || 'pledge', cat: String(r[5]),
@@ -650,7 +784,7 @@ function txs_() {
   }));
 }
 function fin_(role) {
-  const mem = members_().map(m => role === 'treasurer' || role === 'admin' ? m : {id: m.id, name: m.name, phone: m.phone, note: m.note});
+  const mem = membersAll_().map(m => role === 'treasurer' || role === 'admin' ? m : {id: m.id, name: m.name, phone: m.phone, note: m.note, off: m.off});
   const log = logSheet_().getDataRange().getValues().slice(1).slice(-300).reverse()
     .map(r => ({at: ms_(r[0]), who: String(r[1]), act: String(r[2]), det: String(r[3])}));
   const full = role === 'treasurer' || role === 'admin';
@@ -759,32 +893,15 @@ function scan_(b) {
 /** פעולות גזבר. מחזיר {err} או {id} */
 function finAct_(b) {
   if (b.a === 'fin') return null;
-  if (b.a === 'mem') {
-    const name = clip_(String(b.name || '').trim(), 40), phone = clip_(String(b.phone || '').replace(/[^\d+]/g, ''), 15), note = clip_(b.note, 100);
-    if (!name) return {err: 'bad'};
-    const s = memSheet_();
-    const dup = members_().filter(m => m.name.trim() === name && m.id !== String(b.id || ''))[0];
-    if (dup) return {err: 'dup'};
-    if (b.id) {
-      const f = rowOf_(s, b.id);
-      if (!f) return {err: 'bad'};
-      s.getRange(f.i, 2, 1, 2).setValues([[name, txt_(phone)]]);
-      s.getRange(f.i, 5).setValue(note);
-      log_(ACTOR_, 'עדכון מתפלל', String(f.r[1]) + (String(f.r[1]) !== name ? ' → ' + name : '') + (phone ? ' · ' + phone : ''));
-      return {id: String(b.id)};
-    }
-    const id = 'm' + uid_();
-    s.appendRow([id, name, txt_(phone), txt_(newTok_()), note, new Date()]);
-    log_(ACTOR_, 'מתפלל חדש', name);
-    return {id: id};
-  }
+  if (b.a === 'mem') return memSave_(b);
   if (b.a === 'delmem') {
-    // מוחקים רק מתפלל שאין לו אף תנועה (למשל: איש קשר שיובא ואינו מתפלל)
+    // מוחקים לצמיתות רק מתפלל שאין לו אף תנועה (למשל: איש קשר שיובא ואינו מתפלל)
     if (txs_().some(t => t.m === String(b.id || ''))) return {err: 'used'};
     const s = memSheet_(), f = rowOf_(s, b.id);
     if (!f) return {err: 'bad'};
+    pmOff_(String(b.id), String(f.r[1]));
     s.deleteRow(f.i);
-    log_(ACTOR_, 'הסרת מתפלל', String(f.r[1]));
+    log_(ACTOR_, 'מחיקת מתפלל לצמיתות', String(f.r[1]));
     return {id: ''};
   }
   if (b.a === 'retok') {
@@ -796,7 +913,7 @@ function finAct_(b) {
   }
   if (b.a === 'tx') {
     const k = String(b.k || ''), amt = Math.round(+b.amt * 100) / 100, date = String(b.date || '');
-    const m = members_().filter(x => x.id === String(b.m || ''))[0];
+    const m = membersAll_().filter(x => x.id === String(b.m || ''))[0];
     if (!m || ['pledge', 'pay', 'open'].indexOf(k) < 0 || !(amt > 0 && amt <= 1e6) || !/^\d{4}-\d\d-\d\d$/.test(date)) return {err: 'bad'};
     const dr = (k === 'pledge' || (k === 'open' && b.side !== 'credit')) ? amt : 0, cr = dr ? 0 : amt;
     const id = 't' + uid_(), cat = k === 'pledge' ? clip_(b.cat, 20) : '', desc = clip_(String(b.desc || '').trim(), 80);
@@ -808,7 +925,7 @@ function finAct_(b) {
   }
   if (b.a === 'txb') {
     // כמה רישומים בבת אחת, אחרי שהגזבר בדק את מה שנקרא מכרטיס מצולם
-    const m = members_().filter(x => x.id === String(b.m || ''))[0], rows = Array.isArray(b.rows) ? b.rows : [];
+    const m = membersAll_().filter(x => x.id === String(b.m || ''))[0], rows = Array.isArray(b.rows) ? b.rows : [];
     if (!m || !rows.length || rows.length > 80) return {err: 'bad'};
     const out = [], now = new Date(), who = ROLE_HE_[ACTOR_];
     let pl = 0, pd = 0;
@@ -828,7 +945,7 @@ function finAct_(b) {
   if (b.a === 'void') {
     const reason = clip_(String(b.reason || '').trim(), 80), all = txs_(), t = all.filter(x => x.id === String(b.id || ''))[0];
     if (!t || t.k === 'void' || !reason || all.some(x => x.ref === t.id)) return {err: 'bad'};
-    const m = members_().filter(x => x.id === t.m)[0], name = m ? m.name : '';
+    const m = membersAll_().filter(x => x.id === t.m)[0], name = m ? m.name : '';
     const id = 't' + uid_();
     // התנועה ההפוכה מקבלת את תאריך המקור, כדי שהדוחות לפי תקופה יישארו מאוזנים
     txSheet_().appendRow([id, txt_(t.date), t.m, name, KIND_.void, t.cat, 'ביטול: ' + reason, t.cr, t.dr, '', '', t.id, ROLE_HE_[ACTOR_], new Date()]);
@@ -929,7 +1046,7 @@ function donAct_(b) {
   }
   // donok: הכסף הגיע. אם התורם מתפלל ברשימה – נרשם בכרטיס שלו (התחייבות + תשלום, או רק תשלום ליתרה)
   let mid = String(b.m || '');
-  const m = mid ? members_().filter(q => q.id === mid)[0] : null;
+  const m = mid ? membersAll_().filter(q => q.id === mid)[0] : null;
   if (mid && !m) return {err: 'bad'};
   let txid = '';
   if (m) {
