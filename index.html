@@ -110,7 +110,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .ksat{margin-bottom:12px}.ksat .kh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-bottom:4px}.ksat .kh b{font-size:18px}.kn2{margin-top:8px}
 .yzl>div{padding:8px 0;border-bottom:1px solid var(--line)}.yzl>div:last-child{border-bottom:0}.yzl span{display:block;font-size:13px;color:var(--mute)}.yzl small{display:block}.yzl h3{font-size:16px;margin:14px 0 2px;color:var(--mute)}
 .yr{display:flex;justify-content:space-between;align-items:center;gap:10px}.yr small{display:block}.ksl .yr{padding:4px 0}.yr>div:first-child{min-width:0;overflow-wrap:anywhere}.yr .acts{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
-.yzk{margin:4px 0 8px;border-color:var(--gold)}.gone{text-decoration:line-through;opacity:.6}
+.yzk{margin:4px 0 8px;border-color:var(--gold)}.gone{text-decoration:line-through;opacity:.6}.pmx{color:var(--bad);border-color:var(--bad);background:transparent;font-weight:700}.pmu{margin:4px 0 12px;padding-inline-start:20px}#alxL{display:grid;gap:8px}#alxL .yr{padding:6px 0}
 .kinfo{margin-bottom:12px}.kinfo summary{font-weight:700;cursor:pointer;min-height:28px}.kinfo p{white-space:pre-wrap;margin:8px 0 0}
 .tak details{border-top:1px solid var(--line);padding:10px 0}.tak details:first-child{border-top:0}.tak summary{font-weight:700;cursor:pointer;min-height:28px}.tak p{margin:6px 0 0;white-space:pre-wrap}.rl{margin-bottom:10px}.rl b{display:block;font-size:18px}.rl p{margin:6px 0 0;white-space:pre-wrap}.qt{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}.qt th,.qt td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.qt td+td,.qt th+th{width:24%}.qt .c td{font-weight:700;padding-top:12px}
 .shi{margin-bottom:10px}.shi b{display:block;font-size:18px}.ch{font-size:18px;margin:18px 0 8px}.msg.err{color:var(--bad)}.kn{margin:12px 0 0;white-space:pre-wrap}
@@ -199,7 +199,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
 .bk>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.bk>div:first-child{border-top:0}.bk span{color:var(--mute);font-size:14px;white-space:nowrap}.bk b{margin-inline-start:auto;font-size:17px}.stp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#2b2b30;font-weight:800;font-size:15px;margin-inline-end:8px;flex:none}.dnh{display:flex;align-items:center;margin:18px 0 8px;font-size:19px}.dn{display:grid;gap:4px}.dn .dt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dn .dt b{font-size:18px}.dn .ds{font-weight:800;font-size:19px;white-space:nowrap}.dn .acts{margin-top:6px}.dn select,.dn input{margin:0}.dmr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.dmr:first-child{border-top:0}.dmr .pill{flex:none}
 .kfh{font-size:13px;margin:-2px 0 6px;color:var(--mute)}.kfh .w{color:var(--bad);font-weight:700}.fr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.fr:first-child{border-top:0}.fr b{display:block}.fr small{display:block;color:var(--mute);font-size:13px;line-height:1.4}.fr .w{color:var(--bad)}.fairD summary{cursor:pointer;min-height:28px}
 .kst{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:-2px 0 6px;color:var(--mute)}.kst .ok{color:var(--ok);font-weight:700}.kst .bad{color:var(--bad);font-weight:700}
-.kwa{min-height:32px!important;font-size:13px;padding:2px 10px;background:#25d366;color:#0b3d22;border-color:#25d366}
+.kwa{min-height:32px!important;font-size:13px;padding:2px 10px;background:#25d366;color:#0b3d22;border-color:#25d366}.kwa.kad{background:transparent;color:inherit;border-color:var(--line)}
 .chipb{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}.chipb button{flex:none;min-height:40px;padding:4px 12px}.chipb button[aria-pressed=true]{background:var(--char);color:var(--gold);border-color:var(--char)}
 .yt{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .yt-l{background:#c4302b!important;color:#fff!important}
@@ -231,8 +231,8 @@ input,select,textarea{border:1px solid var(--line);background:var(--card);border
   <div id="yzEd"></div>
   <h3>שיעורים</h3>
   <div class="form" id="shiEd"></div>
-  <h3>אלפון</h3>
-  <div id="alfEd"></div>
+  <h3>אנשים ואלפון</h3>
+  <div class="form" id="alfEd"></div>
   <h3>קידושים וסעודה שלישית</h3>
   <button type="button" id="toKid">ניהול הקידושים והסעודה השלישית</button>
   <h3>הודעה חדשה</h3>
@@ -573,7 +573,7 @@ const demoAttx=d=>{const M=demoMems(),reg={};const now=(d.att||[]).map(r=>{const
  for(const p of (d.cfg&&d.cfg.prayers)||[])reg[p.id]=[...M.map((m,i)=>({pk:m.id,n:m.name,ph:m.phone,cnt:8-i,last:key(addD(today(),-(i*2+1)))})),{pk:'dev:x',n:'',ph:'',cnt:2,last:key(addD(today(),-12))}];return{now,reg}},
 demoHist=d=>{const M=demoMems(),out=[],t=dutySat();if(M.length)for(let w=1;w<=20;w++){const sd=key(addD(t,-7*w));KIB_A.forEach((l,i)=>{if((w*3+i)%4===0)return;const m=M[(w*5+i*7)%M.length];out.push([sd,'a',l,m.name,m.id,''])});const h=M[(w*11)%M.length];out.push([sd,'h','שחרית',h.name,h.id,''])}
  for(const[sd,k]of Object.entries(d.kib||{}))for(const sec of['a','h'])(k[sec]||[]).forEach(r=>{if(r.p)out.push([sd,sec,r.l,r.p,r.m||'',r.st||''])});return out},
-demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone}));
+demoMems=()=>(LS.get('mk_demo_fin',{members:[]}).members||[]).filter(m=>!m.off).map(m=>({id:m.id,name:m.name,phone:m.phone}));
 function demoLoad(){
  let d=LS.get('mk_demo',null);if(d&&!d.duty){d.duty=demoDuty();LS.set('mk_demo',d)}if(d&&!d.kib){d.kib=demoKib();LS.set('mk_demo',d)}
  if(!d){const t=key(today()),nx=(()=>{S.cfg=DEFAULT_CFG;return nextPr()})(),ppl=['יוסף צדוק','שלום עמר','סעדיה חובב','אהרן יצחק','זכריה מנצור','יחיא גמליאל','מרדכי שרעבי'];
@@ -591,7 +591,7 @@ function demoFin(b){
    T('m1','2026-11-14','pledge',1800,{cat:'נדר'}),T('m1','2026-11-15','pay',2000,{meth:'העברה',rcpt:'1050'}),T('m2','2026-12-05','pledge',52,{cat:'עלייה'}),T('m3','2026-12-12','pledge',100,{cat:'תרומה'})]}}
  const role=b.pin==='222222'?'chair':b.pin==='333333'?'admin':'treasurer',lg=(a,t)=>d.log.unshift({at:Date.now(),who:{chair:'יו״ר',admin:'מנהל על'}[role]||'גזבר',act:a,det:t}),mem=id=>d.members.find(x=>x.id===id);let id='';
  if(d.bank===undefined)d.bank=demoBank();d.dons=d.dons||[];const dpub=x=>({id:x.id,amt:x.amt,date:x.date,cat:x.cat,st:x.st,rc:x.rc,why:x.st==='no'?x.why:''}),mine=dev=>d.dons.filter(x=>x.dev===dev).slice(-10).reverse().map(dpub);
- if(b.a==='card'){const m=d.members.find(x=>x.tok===b.tok);if(!m)throw new Error('card');return{ok:true,id:m.id,name:m.name,tx:d.tx.filter(t=>t.m===m.id),dons:d.dons.filter(x=>x.m===m.id).slice(-10).reverse().map(dpub)}}
+ if(b.a==='card'){const m=d.members.find(x=>x.tok===b.tok&&!x.off);if(!m)throw new Error('card');return{ok:true,id:m.id,name:m.name,tx:d.tx.filter(t=>t.m===m.id),dons:d.dons.filter(x=>x.m===m.id).slice(-10).reverse().map(dpub)}}
  if(b.a==='don'){if(!b.norc&&!idOkC(b.idn))throw new Error('idn');const m=d.members.find(x=>x.tok===b.tok);const x={id:'d'+uid(),at:Date.now(),name:b.name,idn:b.norc?'':b.idn,phone:b.phone||'',email:b.email||'',amt:+b.amt,date:b.date,cat:b.cat,note:b.note||'',m:m?m.id:'',dev:b.dev,st:'new',rc:'',why:''};d.dons.push(x);LS.set('mk_demo_fin',d);return{ok:true,id:x.id,mine:mine(b.dev)}}
  if(b.a==='donst')return{ok:true,mine:mine(b.dev)};
  if(b.a!=='fin'&&role==='chair')throw new Error('role');
@@ -601,7 +601,7 @@ function demoFin(b){
   else if(x.st!=='new')throw new Error('done');
   else if(b.a==='donno'){x.st='no';x.why=b.why;lg('העברה לא נמצאה',x.name)}
   else{x.st='ok';x.rc=b.rc||'';x.m=b.m||'';if(b.m){if(x.cat!=='תשלום יתרה')d.tx.push({id:'t'+uid()+'p',date:x.date,m:b.m,k:'pledge',dr:x.amt,cr:0,cat:{'נדר':'נדר','הנצחה / אזכרה':'הקדשה','אחר':'אחר'}[x.cat]||'תרומה',desc:x.cat==='קידוש / סעודה שלישית'?x.cat:x.note,meth:'',rcpt:'',ref:'',at:Date.now()});x.tx='t'+uid()+'y';d.tx.push({id:x.tx,date:x.date,m:b.m,k:'pay',dr:0,cr:x.amt,cat:'',desc:'העברה בנקאית · דיווח באפליקציה',meth:'העברה',rcpt:x.rc,ref:'',at:Date.now()})}lg('העברה התקבלה',x.name+' · '+x.amt+' ₪')}}
- if(b.a==='mem'){if(d.members.some(m=>m.name===b.name&&m.id!==b.id))throw new Error('dup');if(b.id){Object.assign(mem(b.id),{name:b.name,phone:b.phone,note:b.note});id=b.id}else{id='m'+uid();d.members.push({id,name:b.name,phone:b.phone,note:b.note,tok:tok()})}lg(b.id?'עדכון מתפלל':'מתפלל חדש',b.name)}
+ if(b.a==='mem'){const dp=d.members.find(m=>m.name===b.name&&m.id!==b.id);if(dp)throw new Error(dp.off?'dupoff':'dup');if(b.id){Object.assign(mem(b.id),{name:b.name,phone:b.phone,note:b.note});id=b.id}else{id='m'+uid();d.members.push({id,name:b.name,phone:b.phone,note:b.note,tok:tok()})}lg(b.id?'עדכון מתפלל':'מתפלל חדש',b.name)}
  if(b.a==='delmem'){if(d.tx.some(t=>t.m===b.id))throw new Error('used');lg('הסרת מתפלל',mem(b.id).name);d.members=d.members.filter(m=>m.id!==b.id)}
  if(b.a==='retok'){mem(b.id).tok=tok();lg('קישור אישי חדש',mem(b.id).name)}
  if(b.a==='tx'){const dr=b.k==='pledge'||(b.k==='open'&&b.side!=='credit')?b.amt:0;id='t'+uid();d.tx.push({id,date:b.date,m:b.m,k:b.k,dr,cr:dr?0:b.amt,cat:b.cat||'',desc:b.desc||'',meth:b.meth||'',rcpt:b.rcpt||'',ref:'',at:Date.now()});lg('רישום '+KN[b.k],mem(b.m).name+' · '+b.amt+' ₪')}
@@ -613,7 +613,20 @@ function demoFin(b){
  if(b.a==='rcpt'){const t=d.tx.find(x=>x.id===b.id);t.rcpt=b.no;lg('קבלה',mem(t.m).name+' · '+b.no)}
  LS.set('mk_demo_fin',d);return{ok:true,role,id,tx:d.tx,log:d.log,bank:d.bank,dons:d.dons.slice().reverse().map(x=>role==='chair'?{...x,idn:''}:x),members:role!=='chair'?d.members:d.members.map(({tok,...m})=>m)};
 }
+const demoPl=d=>(LS.get('mk_demo_fin',{members:[]}).members||[]).map(m=>({id:m.id,name:m.name,phone:m.phone,h:!!d.ahide[m.id],off:!!m.off})).sort((x,y)=>x.name.localeCompare(y.name,'he'));
+function demoPm(b){
+ const d=demoComInit(demoLoad()),f=LS.get('mk_demo_fin',null)||(demoFin({a:'fin',pin:'111111'}),LS.get('mk_demo_fin')),t=key(today()),x={};let m=f.members.find(q=>q.id===b.id);
+ if(b.op==='save'){const dp=f.members.find(q=>q.name===b.name&&q.id!==b.id);if(dp)throw new Error(dp.off?'dupoff':'dup');if(!m){m={id:'m'+Date.now().toString(36),tok:'',note:''};m.tok=Array.from(crypto.getRandomValues(new Uint8Array(16)),q=>q.toString(16).padStart(2,'0')).join('');f.members.push(m)}m.name=b.name;m.phone=b.phone||'';if(b.h)d.ahide[m.id]=1;else delete d.ahide[m.id];x.id=m.id}
+ if(b.op==='use'||b.op==='off'){const u=x.use=[],go=b.op==='off';
+  for(const[dd,w]of Object.entries(d.kib||{}))if(dd>=t)for(const s of['a','h'])for(const r of w[s]||[])if(r.p&&(r.m===m.id||(!r.m&&r.p===m.name))){u.push({t:'kib',d:dd,l:r.l});if(go){r.p='';r.m='';delete r.c;delete r.st}}
+  for(const r of d.duty.rows)if(r.m>=t.slice(0,7))for(const c of['p','b'])if(r[c]===m.name){u.push({t:'duty',mo:r.m,r:r.r,b:c==='b'?1:0});if(go)r[c]=''}
+  d.yz.forEach(y=>{if(y.m===m.id)u.push({t:'yz',n:y.n})});if(go)m.off=true}
+ if(b.op==='on')delete m.off;
+ LS.set('mk_demo',d);LS.set('mk_demo_fin',f);
+ if(b.f)return{...demoFin({a:'fin',pin:b.pin}),...x};
+ return{ok:true,...d,yz:d.yz.filter(y=>!f.members.some(q=>q.off&&q.id===y.m)),kid:demoKidPub(d),bank:demoBank(),kibFull:d.kib||{},mems:demoMems(),hist:demoHist(d),list:demoPl(d),yzFull:d.yz.map(y=>f.members.some(q=>q.off&&q.id===y.m)?{...y,off:1}:y),...x}}
 async function api(body){
+ if(demo&&body&&body.a==='pm')return demoPm(JSON.parse(JSON.stringify(body)));
  if(demo&&body&&body.a==='scan')await new Promise(r=>setTimeout(r,1500));
  if(demo&&body&&['card','who','fin','mem','delmem','tx','txb','scan','void','rcpt','retok','don','donst','donok','donno','donrc','bank'].includes(body.a)){
   if(body.a==='who')return{ok:true,role:body.pin==='111111'?'treasurer':body.pin==='222222'?'chair':body.pin==='333333'?'admin':body.pin==='777777'?'kid':'gabbai'};
@@ -707,7 +720,7 @@ document.addEventListener('click',e=>{
  if(d.ktr){kibE.a.splice(+d.ktr+1,0,{l:'תרגום',p:'',m:''});kibDirty=true;return renderKibEd()}
  if(d.kadd){kibE[d.kadd].push({l:'',p:''});if(d.kadd==='a')kibE.a.push({l:'תרגום',p:'',m:''});renderKibEd();const x=document.querySelectorAll(`[data-ks="${d.kadd}"][data-kf="l"]`);return x.length&&x[x.length-1].focus()}
  if(d.krm){kibE[d.krm[0]].splice(+d.krm.slice(1),+d.krn||1);return renderKibEd()}
- if(d.dm){if(!confirm('להסיר את המתפלל מהרשימה?'))return;return fapi({a:'delmem',id:d.dm}).then(()=>{closeSheet();toast('הוסר ✓');renderFin()}).catch(()=>{})}
+ if(d.dm){if(!confirm('למחוק לצמיתות? אי אפשר לשחזר.'))return;return fapi({a:'delmem',id:d.dm}).then(()=>{closeSheet();toast('הוסר ✓');renderFin()}).catch(()=>{})}
  if(d.fs==='desk')return tab('desk');
  if(d.fs){fsub=d.fs;return renderFin()}
  if(d.tk){saveE();E.k=d.tk;return renderFin()}
@@ -837,7 +850,7 @@ function renderDutyEd(){
  const ms=[];for(let i=-1;i<13;i++){const d=new Date(Date.UTC(t[0],t[1]-1+i,1));ms.push(d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1))}
  const as=dutyOf(dutyM);
  el.innerHTML=`<select id="dutyMs" aria-label="חודש">${ms.map(m=>`<option value="${m}" ${m===dutyM?'selected':''}>${new Date(m+'-15T12:00:00Z').toLocaleDateString('he-IL',{month:'long',year:'numeric',timeZone:'UTC'})}</option>`).join('')}</select>
-  ${ROLES.map(r=>`<div class="card ed"><b>${esc(r.n)}</b><div class="r2"><input type="text" data-dp="${r.id}" maxlength="40" placeholder="תורן" value="${esc((as[r.id]||{}).p||'')}"><input type="text" data-db="${r.id}" maxlength="40" placeholder="גיבוי" value="${esc((as[r.id]||{}).b||'')}"></div></div>`).join('')}
+  ${ROLES.map(r=>`<div class="card ed"><b>${esc(r.n)}</b><div class="r2"><input type="text" data-dp="${r.id}" maxlength="40" placeholder="תורן" list="kibMl" autocomplete="off" value="${esc((as[r.id]||{}).p||'')}"><input type="text" data-db="${r.id}" maxlength="40" placeholder="גיבוי" list="kibMl" autocomplete="off" value="${esc((as[r.id]||{}).b||'')}"></div></div>`).join('')}
   <button class="pri" id="saveDuty">שמירת התורנויות לחודש</button><div class="msg" id="dutyMsg"></div><p class="note">את רשימת המשימות של כל תפקיד עורכים בגיליון "משימות תורנות".</p>`;
  $('dutyMs').onchange=e=>{dutyM=e.target.value;renderDutyEd()};
 }
@@ -898,7 +911,7 @@ function kibSaved(s,i){const w=(KX.kibFull||{})[kibD],r=w&&w[s]&&w[s][i],e=kibE[
 function renderKibEd(){
  const el=$('kibEd');if(!el)return;const ss=kibSats();if(!kibD||!ss.some(x=>key(x)===kibD)){kibD=key(ss[0]);kibE=null}if(!kibE)kibLoad();FM=fairMap(kibD);
  const inf=(s,r,i)=>{const sv=kibSaved(s,i),pub=kibOf(kibD),st=sv&&pub&&pub[s]&&pub[s][i]&&pub[s][i].p===sv.p?pub[s][i].st:'';
-  return`<div class="kfh" id="kfh-${s}${i}">${fairHint(s,i)}</div>${sv&&sv.p?`<div class="kst"><span class="${st==='ok'?'ok':st==='no'?'bad':''}">${st==='ok'?'✓ אישר':st==='no'?'✗ לא יהיה – להחליף':'⏳ ממתין לאישור'}</span>${sv.c?`<button type="button" class="kwa" data-kwa="${s}${i}">וואטסאפ אישי</button>`:''}</div>`:r.p&&!r.m?'<div class="kst note">לא ברשימת המתפללים – אין התראה אישית</div>':''}`};
+  return`<div class="kfh" id="kfh-${s}${i}">${fairHint(s,i)}</div>${sv&&sv.p?`<div class="kst"><span class="${st==='ok'?'ok':st==='no'?'bad':''}">${st==='ok'?'✓ אישר':st==='no'?'✗ לא יהיה – להחליף':'⏳ ממתין לאישור'}</span>${sv.c?`<button type="button" class="kwa" data-kwa="${s}${i}">וואטסאפ אישי</button>`:''}</div>`:''}${r.p.trim()&&!r.m?`<div class="kst note">לא ברשימה – אין התראה אישית <button type="button" class="kwa kad" data-padd="${esc(r.p.trim())}">הוספה לרשימה</button></div>`:''}`};
  const li=(s,r,i)=>`<input type="text" class="kl" data-ks="${s}" data-ki="${i}" data-kf="l" maxlength="24" placeholder="תפקיד" value="${esc(r.l)}" aria-label="תפקיד">`;
  const pi=(s,r,i,ph)=>`<input type="text" list="kibMl" data-ks="${s}" data-ki="${i}" data-kf="p" maxlength="40" placeholder="${esc(ph)}" value="${esc(r.p)}" aria-label="${esc(ph)}" autocomplete="off">`;
  const xb=(s,i,n)=>`<button type="button" data-krm="${s}${i}" data-krn="${n}" aria-label="הסרת השורה">✕</button>`;
@@ -1138,13 +1151,13 @@ async function yzxLoad(){if(demo&&!pin)return;try{const j=await api({a:'yzx',pin
 function renderYzEd(){const el=$('yzEd');if(!el)return;if(!YX){el.innerHTML='<p class="empty">טוען…</p>';return}
  const nx=yzNextMap(),list=YX.filter(y=>!yzQ||(y.n+' '+y.fam+' '+y.rel).includes(yzQ)).map(y=>({y,i:nx.has(y.mo+'|'+y.d)?nx.get(y.mo+'|'+y.d):999})).sort((a,b)=>a.i-b.i);
  el.innerHTML=`<div class="r2"><input type="search" id="yzQ" placeholder="חיפוש (${YX.length} אזכרות)" value="${esc(yzQ)}" aria-label="חיפוש אזכרה"><button type="button" data-yg="">+ אזכרה</button></div>
-  <div class="card yzl" style="margin-top:8px">${list.slice(0,60).map(({y,i})=>`<div class="yr"><div><b>${esc(y.n)}</b><small class="note">${esc(yzDate(y))}${i===0?' · היום':i<999?' · בעוד '+i+' ימים':''}${yzRelT(y)?' · '+esc(yzRelT(y)):''}${y.src==='מתפלל'?' · נוסף ע״י המשפחה':''}</small></div><button class="cb" data-yg="${esc(y.id)}">עריכה</button></div>`).join('')||'<p class="empty">אין אזכרות.</p>'}</div>${list.length>60?'<p class="note">מוצגות 60 הקרובות. אפשר לחפש.</p>':''}`;
+  <div class="card yzl" style="margin-top:8px">${list.slice(0,60).map(({y,i})=>`<div class="yr"><div><b>${esc(y.n)}</b><small class="note">${esc(yzDate(y))}${i===0?' · היום':i<999?' · בעוד '+i+' ימים':''}${yzRelT(y)?' · '+esc(yzRelT(y)):''}${y.src==='מתפלל'?' · נוסף ע״י המשפחה':''}${y.off?' · לא מוצגת, המתפלל הוסר':''}</small></div><button class="cb" data-yg="${esc(y.id)}">עריכה</button></div>`).join('')||'<p class="empty">אין אזכרות.</p>'}</div>${list.length>60?'<p class="note">מוצגות 60 הקרובות. אפשר לחפש.</p>':''}`;
  $('yzQ').oninput=e=>{yzQ=e.target.value.trim();const p=e.target.selectionStart;renderYzEd();const q=$('yzQ');q.focus();try{q.setSelectionRange(p,p)}catch(x){}};
 }
 function yzGab(id){const y=id?YX.find(x=>x.id===id)||{}:{};
  const go=async o=>{try{const j=await api({a:'yz',pin,id:id||undefined,...o});YX=j.yzFull||[];apply(j);closeSheet();renderYzEd();renderKibEd();toast(o.op==='del'?'נמחק':'נשמר ✓')}catch(e){$('yzMsg').textContent='השמירה נכשלה'}};
  yzForm(y,true,o=>go(o),()=>go({op:'del'}))}
-function kibYzHtml(){if(!YX||!kibD)return'';YW=yzUp(YX,kibD.split('-').map(Number),7);if(!YW.length)return'';
+function kibYzHtml(){if(!YX||!kibD)return'';YW=yzUp(YX.filter(y=>!y.off),kibD.split('-').map(Number),7);if(!YW.length)return'';
  return`<div class="card yzk"><b>אזכרות בשבוע שאחרי השבת הזו</b><div class="yzl">${YW.map(({a,y},j)=>`<div class="yr"><div>${esc(y.n)}<small class="note">יום ${DAYN[wday(a)]} · ${esc(heb(a))}${yzRelT(y)?' · '+esc(yzRelT(y)):''}</small></div><button type="button" class="cb" data-ymf="${j}">למפטיר</button></div>`).join('')}</div><p class="note" style="margin:8px 0 0">לפי התקנון: בעל האזכרה זכאי להפטרה ולשליח ציבור במנחה של ערב שבת ובעוד תפילה. כשיש כמה – קודם אבל בשנה הראשונה, אחר כך חבר עמותה וקרבה ראשונה.</p></div>`}
 function kibMaftir(j){const w=YW[j];if(!w)return;const y=w.y,mm=y.m&&(KX.mems||[]).find(x=>x.id===y.m),nm=mm?mm.name:(y.fam||'');
  let r=kibE.a.find(x=>String(x.l).trim()==='מפטיר');if(!r){r={l:'מפטיר',p:'',m:''};kibE.a.push(r)}r.p=nm;r.m=mm?mm.id:'';kibDirty=true;renderKibEd();
@@ -1157,9 +1170,47 @@ function renderShiEd(){const el=$('shiEd');if(!el)return;if(!SHE)SHE=JSON.parse(
  el.oninput=e=>{const t=e.target;if(t.dataset.sh!=null)SHE[+t.dataset.sh][t.dataset.shf]=t.value};
 }
 async function shiSave(b){b.disabled=true;try{apply(await api({a:'shi',pin,l:SHE}));SHE=null;renderShiEd();$('shiMsg').textContent='נשמר ✓'}catch(e){$('shiMsg').textContent='השמירה נכשלה';b.disabled=false}}
-function renderAlfEd(){const el=$('alfEd');if(!el)return;if(!ALX){el.innerHTML='<button type="button" id="alfLoad">הצגת האלפון לעריכה</button>';return}
- el.innerHTML=`<p class="note">"הסרה" מורידה את השם מהאלפון שהמתפללים רואים. ברשימת התרומות הוא נשאר.</p><div class="card yzl">${ALX.map(m=>`<div class="yr"><div><b${m.h?' class="gone"':''}>${esc(m.name)}</b><small class="note">${m.h?'לא מופיע באלפון · ':''}${esc(m.phone||'אין טלפון')}</small></div><button type="button" class="cb" data-alh="${esc(m.id)}" data-alv="${m.h?0:1}">${m.h?'החזרה':'הסרה'}</button></div>`).join('')||'<p class="empty">אין מתפללים.</p>'}</div>`}
-async function alfx(o){try{const j=await api({a:o?'alfh':'alfx',pin,...(o||{})});ALX=j.list||[];renderAlfEd()}catch(e){toast('הטעינה נכשלה')}}
+/* אנשים: הוספה, תיקון, הסרה והחזרה. מקור אחד לכל המסכים – אלפון, עולים, תורנויות, אזכרות, קידושים וכרטיס אישי */
+let alxQ='';
+function alxRows(){const q=alxQ.trim(),qd=q.replace(/\D/g,''),hit=m=>!q||m.name.includes(q)||(qd&&String(m.phone).replace(/\D/g,'').includes(qd)),on=ALX.filter(m=>!m.off&&hit(m)),off=ALX.filter(m=>m.off&&hit(m));
+ return`<div class="card yzl">${on.map(m=>`<div class="yr"><div><b>${esc(m.name)}</b><small class="note">${m.h?'מוסתר מהאלפון · ':''}${m.phone?`<bdi dir="ltr">${esc(m.phone)}</bdi>`:'אין טלפון'}</small></div><button type="button" class="cb" data-pe="${esc(m.id)}">עריכה</button></div>`).join('')||`<p class="empty">${q?'לא נמצא.':'אין אנשים ברשימה.'}</p>`}</div>
+ ${off.length?`<details class="card ed"${q?' open':''}><summary><b>הוסרו מהאפליקציה (${off.length})</b></summary><div class="yzl">${off.map(m=>`<div class="yr"><div><b class="gone">${esc(m.name)}</b></div><button type="button" class="cb" data-pon="${esc(m.id)}">החזרה</button></div>`).join('')}</div></details>`:''}`}
+function renderAlfEd(){const el=$('alfEd');if(!el)return;const n=ALX?ALX.filter(m=>!m.off).length:0;
+ el.innerHTML=`<p class="note" style="margin:0">מוסיפים או מסירים אדם פעם אחת, וזה תקף בכל האפליקציה.</p><button type="button" class="pri" data-padd="">＋ הוספת אדם</button>${ALX?`<input type="search" id="alxQ" placeholder="חיפוש שם או טלפון (${n} אנשים)" value="${esc(alxQ)}" aria-label="חיפוש ברשימת האנשים"><div id="alxL">${alxRows()}</div>`:'<button type="button" id="alfLoad">הצגת הרשימה לעריכה ולהסרה</button>'}`;
+ const q=$('alxQ');if(q)q.oninput=e=>{alxQ=e.target.value;$('alxL').innerHTML=alxRows()}}
+async function alfx(){try{const j=await api({a:'alfx',pin});ALX=j.list||[];renderAlfEd();return true}catch(e){toast('הטעינה נכשלה');return false}}
+const pmErr=e=>({dup:'כבר יש אדם בשם הזה',dupoff:'האדם הזה היה ברשימה והוסר. אפשר להחזיר אותו מ"הוסרו מהאפליקציה"',locked:'נעול לרבע שעה',pin:'צריך להיכנס שוב',max:'הרשימה מלאה'})[e.message]||'הפעולה נכשלה. בדוק חיבור';
+/** פעולה על אדם מעמדת הגבאי, ורענון כל המסכים שמציגים אותו. שינויים שעוד לא נשמרו בעורך העולים נשארים */
+async function pmDo(o){const j=await api({a:'pm',pin,...o});if(o.op==='use')return j;
+ const id=o.id||j.id,offN=o.op==='off'&&((ALX||[]).find(m=>m.id===id)||{}).name;
+ apply(j);ALX=j.list||[];YX=j.yzFull||YX;ALF=null;
+ if(kibE&&!kibDirty)kibLoad();
+ else if(kibE)for(const s of['a','h'])for(const r of kibE[s]){const mm=(KX.mems||[]).find(m=>m.id===r.m)||(!r.m&&(KX.mems||[]).find(m=>m.name===r.p.trim()));if(o.op==='off'&&(r.m===id||(!r.m&&offN&&r.p.trim()===offN))){r.p='';r.m=''}else if(mm){r.m=mm.id;r.p=mm.name}}
+ renderKibEd();renderYzEd();renderAlfEd();if(o.op==='off'||(o.op==='save'&&o.id))renderDutyEd();attxLoad();return j}
+function pmForm(id,pre,dev){const m=id&&(ALX||[]).find(x=>x.id===id)||{name:pre||'',phone:'',h:false};
+ sheet(`<h3>${id?'עריכת אדם':'הוספת אדם'}</h3><form class="form" id="pmF"><input id="pmN" maxlength="40" placeholder="שם מלא" value="${esc(m.name)}" required autocomplete="off"><input id="pmP" type="tel" maxlength="15" placeholder="טלפון" value="${esc(m.phone)}" autocomplete="off">
+  <label class="chk"><input type="checkbox" id="pmH" ${m.h?'':'checked'}> מופיע באלפון שהמתפללים רואים</label>
+  ${id?'':'<p class="note" style="margin:0">יופיע מיד בבחירת עולים, בתורנויות, באלפון ואצל הגזבר. את הקישור האישי שולח הגזבר.</p>'}<div class="msg" id="pmMsg" style="color:var(--bad)" role="alert"></div>
+  <div class="r"><button type="button" data-close>ביטול</button><button class="pri">שמירה</button></div>${id?`<button type="button" class="pmx" data-poff="${esc(id)}">הסרה מכל האפליקציה</button>`:''}</form>`);
+ $('pmF').onsubmit=async e=>{e.preventDefault();const name=$('pmN').value.trim().replace(/\s+/g,' '),b=e.submitter||$('pmF').querySelector('.pri');if(!name)return;
+  const srt=x=>x.trim().split(/\s+/).sort().join(' '),lk=!id&&(ALX||KX.mems||[]).find(x=>x.name.trim()!==name&&srt(x.name)===srt(name));
+  if(lk&&!confirm('כבר יש ברשימה '+lk.name+(lk.off?' (הוסר)':'')+'. להוסיף בכל זאת?'))return;
+  b.disabled=true;$('pmMsg').textContent='';
+  try{await pmDo({op:'save',id:id||undefined,name,phone:$('pmP').value.trim(),h:$('pmH').checked?0:1,dev:dev||undefined});closeSheet();toast(id?'נשמר ✓':name+' נוסף ✓')}catch(x){b.disabled=false;const el=$('pmMsg');if(el)el.textContent=pmErr(x)}}}
+const pmDay=d=>{const[y,m,dd]=d.split('-').map(Number);return'שבת '+(parasha([y,m,dd])||'')+' · '+dd+'/'+m};
+/** שורה אחת לכל מקום שבו האדם מופיע */
+function pmUseT(u){if(u.t==='kib')return`${u.l||'שיבוץ'} – ${pmDay(u.d)}`;if(u.t==='kid')return`${u.s==='s'?'סעודה שלישית':'קידוש'} – ${pmDay(u.d)}`;if(u.t==='yz')return'אזכרה: '+u.n;if(u.t==='role')return'בעל תפקיד: '+u.r;
+ return`${u.b?'גיבוי ':''}תורנות ${(ROLES.find(r=>r.id===u.r)||{}).n||u.r} – ${u.mo.slice(5)}/${u.mo.slice(0,4)}${u.v?' ('+u.v+')':''}`}
+/** אישור הסרה: מה יתפנה ומה נשאר לטיפול ידני. fin – מתוך מסך הגזבר */
+async function pmOff(id,f){const act=o=>f?fapi({a:'pm',f:1,...o}):pmDo(o),m=(f?F.members:ALX||[]).find(x=>x.id===id);if(!m)return;let j;
+ try{j=await act({op:'use',id})}catch(e){return f?0:toast(pmErr(e))}
+ const U=j.use||[],au=U.filter(u=>!u.man),mn=U.filter(u=>u.man),bal=f?balOf(id):0,ul=x=>`<ul class="pmu">${x.map(u=>`<li>${esc(pmUseT(u))}</li>`).join('')}</ul>`;
+ sheet(`<h3>להסיר את ${esc(m.name)}?</h3><p style="margin:0 0 8px">לא יופיע באלפון, בבחירת עולים, בטבלת הצדק ובשאר המסכים, והקישור האישי שלו ייסגר.</p>
+  ${au.length?`<b>יוסר גם מכאן:</b>${ul(au)}`:''}${mn.length?`<b>שם דומה – לבדוק ולתקן ידנית:</b>${ul(mn)}`:''}
+  <p class="note">${f?(Math.abs(bal)>.004?`יש לו ${esc(balTxt(bal))}. `:'')+'הרישומים והיתרה נשארים אצלך ובדוחות.':'אם יש לו רישומי תרומות, הם נשמרים אצל הגזבר.'} אפשר להחזיר אותו בכל רגע${au.some(u=>u.t==='kib'||u.t==='duty')?', אבל את העליות והתורנויות יהיה צריך לשבץ מחדש':''}.</p>
+  <div class="r"><button type="button" data-close>ביטול</button><button type="button" class="pmx" id="pmGo">הסרה</button></div>`);
+ $('pmGo').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await act({op:'off',id});closeSheet();if(f)renderFin();toast(m.name+' הוסר ✓')}catch(x){b.disabled=false;if(!f)toast(pmErr(x))}}}
+async function pmOn(id,f){try{f?await fapi({a:'pm',f:1,op:'on',id}):await pmDo({op:'on',id});if(f){renderFin();memSheet(id)}toast('חזר לאפליקציה ✓')}catch(e){if(!f)toast(pmErr(e))}}
 /* ===== אחראי קידושים (גם הגבאי ומנהל העל) ===== */
 let kpin=null;try{kpin=sessionStorage.getItem('mk_kpin')}catch(e){}
 const kidPin=()=>kpin||pin;let KF=null;
@@ -1192,7 +1243,12 @@ function comClick(b,d){
  if(b.id==='shiAdd'){SHE.push({id:'s'+Date.now().toString(36),t:'',w:'',when:'',wh:'',n:''});renderShiEd();const x=document.querySelectorAll('[data-shf="t"]');x.length&&x[x.length-1].focus();return true}
  if(b.id==='shiSave'){shiSave(b);return true}
  if(b.id==='alfLoad'){alfx();return true}
- if(d.alh){alfx({id:d.alh,h:+d.alv});return true}
+ if(d.padd!=null){ALX?pmForm('',d.padd,d.pdev):alfx().then(ok=>{if(ok)pmForm('',d.padd,d.pdev)});return true}
+ if(d.pe){pmForm(d.pe);return true}
+ if(d.poff){pmOff(d.poff);return true}
+ if(d.pon){pmOn(d.pon);return true}
+ if(d.pfoff){pmOff(d.pfoff,1);return true}
+ if(d.pfon){pmOn(d.pfon,1);return true}
  if(b.id==='toKid'){tab('kid');return true}
  if(d.kok){kidDo({op:'ok',id:d.kok},'אושר ✓ התורם קיבל הודעה');return true}
  if(d.kdel){if(confirm('להסיר את השם?'))kidDo({op:'del',id:d.kdel},'הוסר');return true}
@@ -1204,7 +1260,7 @@ function comClick(b,d){
 }
 /* הדגמה: אזכרות, קידושים, שיעורים ואלפון במכשיר בלבד */
 function demoCom(d,b){
- const mems=()=>LS.get('mk_demo_fin',{members:[]}).members||[],byTok=t=>mems().find(m=>m.tok===t),uid=()=>Math.random().toString(36).slice(2,9),gp=['1234','333333'].includes(b.pin),kp=gp||b.pin==='777777';
+ const mems=()=>LS.get('mk_demo_fin',{members:[]}).members||[],byTok=t=>mems().find(m=>m.tok===t&&!m.off),uid=()=>Math.random().toString(36).slice(2,9),gp=['1234','333333'].includes(b.pin),kp=gp||b.pin==='777777';
  const yzOut=y=>({id:y.id,n:y.n,d:y.d,mo:y.mo,rel:y.rel,fam:y.fam});
  if(b.a==='yzme'){const me2=byTok(b.tok);if(!me2)throw new Error('card');
   if(b.op==='del')d.yz=d.yz.filter(y=>!(y.id===b.id&&y.m===me2.id));
@@ -1216,8 +1272,8 @@ function demoCom(d,b){
   if(b.op==='ok'&&r)r.st='ok';if(b.op==='del')d.kidr=d.kidr.filter(x=>x.id!==b.id);if(b.op==='add')d.kidr.push({id:'k'+uid(),d:b.d,s:b.s,p:b.p,ph:b.ph||'',o:b.o||'',t:b.t,anon:!!b.anon,st:'ok'});
   if(b.op==='note'){if(b.n)d.kidn[b.d]=b.n;else delete d.kidn[b.d]}if(b.op==='info')d.kinfo={k:b.k,s:b.s}}return{kidFull:d.kidr}}
  if(b.a==='shi'){if(!gp)throw new Error('pin');d.shi=(b.l||[]).filter(x=>x.t).map(x=>({...x,id:x.id||'s'+uid()}))}
- if(b.a==='alfon'){if(!byTok(b.tok))throw new Error('card');return{list:mems().filter(m=>!d.ahide[m.id]).map(m=>({name:m.name,phone:m.phone})).sort((x,y)=>x.name.localeCompare(y.name,'he'))}}
- if(b.a==='alfx'||b.a==='alfh'){if(!gp)throw new Error('pin');if(b.a==='alfh'){if(b.h)d.ahide[b.id]=1;else delete d.ahide[b.id]}return{list:mems().map(m=>({id:m.id,name:m.name,phone:m.phone,h:!!d.ahide[m.id]}))}}
+ if(b.a==='alfon'){if(!byTok(b.tok))throw new Error('card');return{list:mems().filter(m=>!m.off&&!d.ahide[m.id]).map(m=>({name:m.name,phone:m.phone})).sort((x,y)=>x.name.localeCompare(y.name,'he'))}}
+ if(b.a==='alfx'||b.a==='alfh'){if(!gp)throw new Error('pin');if(b.a==='alfh'){if(b.h)d.ahide[b.id]=1;else delete d.ahide[b.id]}return{list:demoPl(d)}}
  return{};
 }
 function demoComInit(d){
@@ -1264,7 +1320,7 @@ function ledger(rows,edit){
 
 async function fapi(body){
  fbusy=true;try{const j=await api({...body,pin:fin&&fin.pin});F={members:j.members||[],tx:j.tx||[],log:j.log||[],dons:j.dons||[]};if('bank'in j)S.bank=j.bank;return j}
- catch(e){if(e.message==='pin'||e.message==='role'){finLogout();toast('הקוד כבר לא בתוקף. היכנס מחדש')}else if(e.message==='dup')toast('כבר יש מתפלל בשם הזה');else if(e.message==='used')toast('יש לו רישומים – אי אפשר להסיר');else toast(e.message==='locked'?'נעול לרבע שעה':'הפעולה נכשלה. בדוק חיבור');throw e}
+ catch(e){if(e.message==='pin'||e.message==='role'){finLogout();toast('הקוד כבר לא בתוקף. היכנס מחדש')}else if(e.message==='dup')toast('כבר יש מתפלל בשם הזה');else if(e.message==='dupoff')toast('המתפלל הזה הוסר. אפשר להחזיר אותו מ"הוסרו מהאפליקציה"');else if(e.message==='used')toast('יש לו רישומים – אי אפשר להסיר');else toast(e.message==='locked'?'נעול לרבע שעה':'הפעולה נכשלה. בדוק חיבור');throw e}
  finally{fbusy=false}
 }
 function finLogout(){if(isA()){pin=null;try{sessionStorage.removeItem('mk_pin')}catch(x){}renderNews()}fin=null;F={members:[],tx:[],log:[],dons:[]};recent=[];try{sessionStorage.removeItem('mk_fin')}catch(x){}if(cur==='fin')tab('news')}
@@ -1284,7 +1340,7 @@ function renderFin(){
 /* --- רישום (גזבר, במוצאי שבת) --- */
 function entryHTML(){
  if(E.auto!==false)E.desc=occasion(E.date);
- const ms=F.members.slice().sort(byName),k=E.k;
+ const ms=F.members.filter(m=>!m.off||m.id===E.m).sort(byName),k=E.k;
  const rec=recent.map(id=>F.tx.find(t=>t.id===id)).filter(Boolean),vm=voidMap(F.tx);
  return`<button type="button" class="card scanb" id="scanGo"><span class="e" aria-hidden="true">📷</span><span><b>צילום כרטיס נייר</b><small>הנתונים נקראים מהתמונה ומגיעים אליך לבדיקה לפני הרישום</small></span></button><input type="file" id="scanF" accept="image/*" hidden>
  <form class="form card" id="txF">
@@ -1428,7 +1484,7 @@ function scSumHTML(){
  <div class="acts"><button class="pri" id="scSave" ${on.length&&s.m?'':'disabled'}>רישום ${rw(on.length)}</button>${s.bal?'<button id="scBal">רק היתרה האחרונה</button>':''}<button id="scX">ביטול</button></div>`;
 }
 function scanHTML(){
- scanChk();const s=SC,ms=F.members.slice().sort(byName),cur=s.m?balOf(s.m):0;
+ scanChk();const s=SC,ms=F.members.filter(m=>!m.off||m.id===SC.m).sort(byName),cur=s.m?balOf(s.m):0;
  return`<div class="card" style="margin-bottom:10px"><div class="scnh"><button type="button" id="scImg" aria-label="הגדלת התמונה"><img src="${s.url}" alt=""></button><div><b>נקרא מהכרטיס${s.name?': '+esc(s.name):''}</b><div class="note">${s.rows.length} שורות. בדוק כל שורה מול הכרטיס ותקן לפני הרישום. שורה מסומנת בצהוב – לבדוק במיוחד.</div></div></div>
  ${s.notes?`<p class="note">💬 ${esc(s.notes)}</p>`:''}
  <label>מתפלל<select id="scM"><option value="">בחירה…</option>${ms.map(m=>`<option value="${esc(m.id)}" ${s.m===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="+">＋ מתפלל חדש${s.name?': '+esc(s.name):''}…</option></select></label>
@@ -1464,16 +1520,17 @@ function memHTML(){
 }
 function memList(){
  const q=($('memQ')&&$('memQ').value.trim())||'',L=F.members.filter(m=>!q||m.name.includes(q)).map(m=>({m,b:balOf(m.id)})).sort((a,b)=>a.b-b.b||byName(a.m,b.m));
- $('memL').innerHTML=L.length?L.map(({m,b})=>`<button class="card mrow" data-mem="${esc(m.id)}"><b>${esc(m.name)}</b><span class="${balCls(b)}">${balTxt(b)}</span></button>`).join(''):`<p class="empty">${F.members.length?'לא נמצא':'עוד אין מתפללים. '+(isT()?'מוסיפים ב"＋ חדש" או ישר מהרישום.':'')}</p>`;
+ const row=({m,b})=>`<button class="card mrow" data-mem="${esc(m.id)}"><b${m.off?' class="gone"':''}>${esc(m.name)}</b><span class="${balCls(b)}">${balTxt(b)}</span></button>`,on=L.filter(x=>!x.m.off),off=L.filter(x=>x.m.off);
+ $('memL').innerHTML=L.length?on.map(row).join('')+(off.length?`<details${q?' open':''} style="margin-top:12px"><summary><b>הוסרו מהאפליקציה (${off.length})</b></summary><div style="margin-top:8px">${off.map(row).join('')}</div></details>`:''):`<p class="empty">${F.members.length?'לא נמצא':'עוד אין מתפללים. '+(isT()?'מוסיפים ב"＋ חדש" או ישר מהרישום.':'')}</p>`;
 }
 const cardUrl=m=>location.origin+location.pathname+'#c='+m.tok;
 const waNum=p=>{p=String(p||'').replace(/\D/g,'');return p.startsWith('0')?'972'+p.slice(1):p};
 function memSheet(id){
  const m=F.members.find(x=>x.id===id);if(!m)return;const rows=F.tx.filter(t=>t.m===id),b=balOf(id),T=isT();
  const msg=m.tok?`שלום ${m.name}, זה הכרטיס האישי שלך בבית הכנסת משכן שלום – תרומות, תשלומים ויתרה, מתעדכן אחרי כל שבת: ${cardUrl(m)}\nהקישור אישי, נא לא להעביר.`:'';
- sheet(`<h3>${esc(m.name)}</h3>${m.phone?`<p class="note" style="margin:-8px 0 8px">${esc(m.phone)}</p>`:''}<div class="cbal ${balCls(b)}">${balTxt(b)}</div>
+ sheet(`<h3>${esc(m.name)}${m.off?' <small class="note">(הוסר מהאפליקציה)</small>':''}</h3>${m.phone?`<p class="note" style="margin:-8px 0 8px">${esc(m.phone)}</p>`:''}<div class="cbal ${balCls(b)}">${balTxt(b)}</div>
  ${ledger(rows,T)}
- ${T?`<div class="acts"><button class="pri" data-pay="${esc(id)}">רישום תשלום</button><button data-pl="${esc(id)}">רישום התחייבות</button>${m.tok?`<a class="wa" style="flex:1 1 100%" href="https://wa.me/${waNum(m.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">שליחת הכרטיס בוואטסאפ</a><button data-cp="${esc(id)}">העתקת הקישור</button>`:''}<button data-edm="${esc(id)}">עריכה</button><button data-rt="${esc(id)}">קישור חדש</button>${rows.length?'':`<button data-dm="${esc(id)}">הסרה מהרשימה</button>`}</div>`:''}
+ ${T?`<div class="acts"><button class="pri" data-pay="${esc(id)}">רישום תשלום</button><button data-pl="${esc(id)}">רישום התחייבות</button>${m.tok&&!m.off?`<a class="wa" style="flex:1 1 100%" href="https://wa.me/${waNum(m.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">שליחת הכרטיס בוואטסאפ</a><button data-cp="${esc(id)}">העתקת הקישור</button>`:''}<button data-edm="${esc(id)}">עריכה</button>${m.off?`<button data-pfon="${esc(id)}">החזרה לאפליקציה</button>${rows.length?'':`<button class="pmx" data-dm="${esc(id)}">מחיקה לצמיתות</button>`}`:`<button data-rt="${esc(id)}">קישור חדש</button><button class="pmx" data-pfoff="${esc(id)}">הסרה מכל האפליקציה</button>`}</div>`:''}
  <div class="r"><button type="button" data-close>סגירה</button></div>`);
 }
 function memForm(id,after,pre){
@@ -1619,10 +1676,10 @@ function renderAttEd(){const el=$('attEd');if(!el)return;const L=attPrs();
  const{p,i}=L.find(x=>x.p.k===attP),c=cnt(p.k),need=Math.max(0,10-c.n),now=AX?AX.now.filter(r=>r.k===p.k):[];
  const conf=c.who.map(r=>{const x=now.find(q=>q.d===r.d);return{n:(x&&x.n)||r.n,c:+r.c,ph:x?x.ph:'',pk:x?x.pk:'dev:'+r.d}}),pks=new Set(conf.map(x=>x.pk));
  const reg=AX?(AX.reg[p.id]||[]).filter(x=>!pks.has(x.pk)):null,when=(i?'מחר':'היום')+' ב-'+hm(p.ms);
- const acts=(ph,n)=>ph?`<div class="acts"><a class="cb" href="tel:${esc(ph)}">חיוג</a><a class="cb cwa" href="https://wa.me/${waNum(ph)}?text=${encodeURIComponent(`שלום ${n||''},\n${need?'חסרים '+need+' למניין':'נשמח לראותך ב'} ${p.name} ${when} בבית הכנסת משכן שלום. תוכל להגיע?\nאפשר לאשר באפליקציה: ${location.origin+location.pathname}#prayers`)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:'';
+ const acts=(ph,n,pk)=>!ph&&n&&AX&&String(pk).startsWith('dev:')?`<div class="acts"><button type="button" class="cb" data-padd="${esc(n)}" data-pdev="${esc(pk.slice(4))}">הוספה לרשימה</button></div>`:ph?`<div class="acts"><a class="cb" href="tel:${esc(ph)}">חיוג</a><a class="cb cwa" href="https://wa.me/${waNum(ph)}?text=${encodeURIComponent(`שלום ${n||''},\n${need?'חסרים '+need+' למניין':'נשמח לראותך ב'} ${p.name} ${when} בבית הכנסת משכן שלום. תוכל להגיע?\nאפשר לאשר באפליקציה: ${location.origin+location.pathname}#prayers`)}" target="_blank" rel="noopener">וואטסאפ</a></div>`:'';
  el.innerHTML=`<select id="attSel" aria-label="תפילה">${L.map(({p:q,i:j})=>{const n=cnt(q.k).n;return`<option value="${esc(q.k)}" ${q.k===attP?'selected':''}>${esc(q.name)} · ${j?'מחר':'היום'} ${hm(q.ms)} · ${n>=10?'✓ יש מניין':'חסרים '+(10-n)}</option>`}).join('')}</select>
- <div class="card ed"><b>מאשרים (${c.n}${need?' · חסרים '+need:' · ✓ יש מניין'})</b>${conf.length?conf.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}${x.c>1?' <small style="display:inline">+'+(x.c-1)+' אורחים</small>':''}</b></div>${acts(x.ph,x.n)}</div>`).join(''):'<p class="note">עוד אף אחד לא אישר.</p>'}</div>
- <div class="card ed"><b>מגיעים בדרך כלל ועוד לא אישרו</b> <span class="note">· 8 השבועות האחרונים</span>${!reg?'<p class="note">טוען…</p>':reg.length?reg.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}</b><small>${x.cnt} ${x.cnt===1?'פעם':'פעמים'} · אחרון ${dAgo(x.last)}${x.ph?'':' · אין טלפון'}</small></div>${acts(x.ph,x.n)}</div>`).join(''):'<p class="note">אין עדיין היסטוריה לתפילה הזו. הרשימה מתמלאת ככל שמאשרים הגעה באפליקציה.</p>'}</div>
+ <div class="card ed"><b>מאשרים (${c.n}${need?' · חסרים '+need:' · ✓ יש מניין'})</b>${conf.length?conf.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}${x.c>1?' <small style="display:inline">+'+(x.c-1)+' אורחים</small>':''}</b></div>${acts(x.ph,x.n,x.pk)}</div>`).join(''):'<p class="note">עוד אף אחד לא אישר.</p>'}</div>
+ <div class="card ed"><b>מגיעים בדרך כלל ועוד לא אישרו</b> <span class="note">· 8 השבועות האחרונים</span>${!reg?'<p class="note">טוען…</p>':reg.length?reg.map(x=>`<div class="fr"><div><b>${esc(x.n||'מתפלל')}</b><small>${x.cnt} ${x.cnt===1?'פעם':'פעמים'} · אחרון ${dAgo(x.last)}${x.ph?'':' · אין טלפון'}</small></div>${acts(x.ph,x.n,x.pk)}</div>`).join(''):'<p class="note">אין עדיין היסטוריה לתפילה הזו. הרשימה מתמלאת ככל שמאשרים הגעה באפליקציה.</p>'}</div>
  <button type="button" id="attRef">רענון</button>
  <p class="note">טלפון מופיע למי שברשימת המתפללים (לפי הקישור האישי או שם זהה). מי שלא כתב שם מופיע כ"מתפלל".</p>`;
  $('attSel').onchange=e=>{attP=e.target.value;renderAttEd()};$('attRef').onclick=()=>{refresh();attxLoad()}}
@@ -1691,7 +1748,7 @@ function donAdmHtml(){const T=isT(),L=F.dons||[],nw=L.filter(x=>x.st==='new'),dn
   <div class="note">${esc(x.cat)} · הועבר ב-${dshort(x.date)} · דווח ${dtm(x.at)}</div>
   ${x.idn?`<div>ת״ז <bdi dir="ltr">${esc(x.idn)}</bdi> <button type="button" class="sm" data-copy="${esc(x.idn)}">העתקה</button></div>`:'<div><span class="tag w">ביקש בלי קבלה</span></div>'}
   ${x.phone||x.email?`<div class="note" dir="ltr" style="text-align:end">${esc([x.phone,x.email].filter(Boolean).join(' · '))}</div>`:''}${x.note?`<div class="note">הערה: ${esc(x.note)}</div>`:''}
-  ${T?`<label class="note">לרשום בכרטיס של<select id="dm-${esc(x.id)}"><option value="">– לא מתפלל ברשימה –</option>${F.members.slice().sort(byName).map(m=>`<option value="${esc(m.id)}" ${m.id===lk?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+  ${T?`<label class="note">לרשום בכרטיס של<select id="dm-${esc(x.id)}"><option value="">– לא מתפלל ברשימה –</option>${F.members.filter(m=>!m.off||m.id===lk).sort(byName).map(m=>`<option value="${esc(m.id)}" ${m.id===lk?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
   ${x.idn?`<label class="note">מספר הקבלה מתקבול<input type="text" id="dr-${esc(x.id)}" maxlength="20" inputmode="numeric" placeholder="אפשר גם אחר כך"></label>`:''}
   <div class="acts"><button class="pri" data-dok="${esc(x.id)}">✓ הכסף הגיע</button><button data-dno="${esc(x.id)}">לא נמצא</button>${x.idn?`<button data-dcp="${esc(x.id)}">העתקה לתקבול</button>`:''}</div>`:''}</div>`};
  const fl=x=>`<div class="dmr"><div><b>${esc(x.name)}</b> <span class="note">· ${ils(x.amt)} · ${esc(x.cat)} · ${dshort(x.date)}${x.m?' · '+esc(memName(x.m)):''}</span>${x.st==='no'?`<div class="note">${esc(x.why)}</div>`:''}</div>${x.st==='ok'&&!x.rc&&x.idn?(T?`<button class="sm" data-drc="${esc(x.id)}">+ קבלה</button>`:'<span class="tag w">ממתין לקבלה</span>'):donSt(x)}</div>`;
